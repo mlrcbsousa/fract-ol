@@ -37,7 +37,7 @@ make e2e   # builds site/, serves it on :8000, runs web/e2e/*.spec.ts
 cd web && SITE_URL=https://mlrcbsousa.github.io/fract-ol/ npx playwright test   # live site
 ```
 
-The tests check that every docs page and image loads and that the demo link resolves. In the demo, they check that it draws, that keys switch fractals, zoom and reset, that a shared link restores the view, that a snapshot downloads a PNG, and that the build version matches.
+The tests check that every docs page and image loads and that the demo link resolves. In the demo, they check that it draws, that keys switch fractals, zoom and reset, that a shared link restores the view, that a snapshot is a 3840 px PNG with save and share links, that a recording produces a video, that the palette and every on-screen control work on a phone (Pixel 7 profile), that sharing falls back to links, and that the build version matches.
 
 ## Norminette
 

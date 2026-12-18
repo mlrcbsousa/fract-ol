@@ -64,11 +64,74 @@ test.describe("browser demo", () => {
     expect(await colours(page)).toBeGreaterThan(20);
   });
 
-  test("snapshot downloads a PNG", async ({ page }) => {
-    const download = page.waitForEvent("download");
+  test("snapshot is a sharp 4K PNG with save and share links @mobile", async ({ page }) => {
     await page.getByRole("button", { name: "Snapshot" }).click();
-    expect((await download).suggestedFilename()).toMatch(/\.png$/);
-    await expect(page.locator("#capture img")).toBeVisible();
+    const sheet = page.getByTestId("capture-sheet");
+    await expect(sheet.locator("img")).toBeVisible();
+    const size = await sheet.locator("img").evaluate((img: HTMLImageElement) =>
+      img.decode().then(() => Math.max(img.naturalWidth, img.naturalHeight)));
+    expect(size).toBe(3840);
+    const download = page.waitForEvent("download");
+    await page.getByTestId("save-file").click();
+    expect((await download).suggestedFilename()).toMatch(/^fractal-mandelbrot-.*\.png$/);
+    await expect(sheet.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /wa\.me/);
+    await page.getByRole("button", { name: "Close" }).click();
+    await expect(sheet).toBeHidden();
+  });
+
+  test("records a video", async ({ page }) => {
+    await page.getByRole("button", { name: "Dive" }).click();
+    await page.getByRole("button", { name: "Record" }).click();
+    await expect(page.getByRole("button", { name: "Stop" })).toHaveAttribute("aria-pressed", "true");
+    await page.waitForTimeout(1500);
+    await page.getByRole("button", { name: "Stop" }).click();
+    const video = page.getByTestId("capture-sheet").locator("video");
+    await expect(video).toBeVisible();
+    const bytes = await video.evaluate((v: HTMLVideoElement) => fetch(v.src).then((r) => r.blob()).then((b) => b.size));
+    expect(bytes).toBeGreaterThan(10_000);
+  });
+
+  test("palette button changes the colours and the link @mobile", async ({ page }) => {
+    const before = await colours(page);
+    await page.getByRole("button", { name: "Classic", exact: true }).click();
+    await expect(page.getByRole("button", { name: "Classic II" })).toBeVisible();
+    for (let i = 0; i < 4; i++) await page.locator("[data-palette]").click();
+    await expect(page.locator("[data-palette]")).toHaveText("Neon");
+    expect((await settled(page)).get("p")).toBe("neon");
+    expect(await colours(page)).not.toBe(before);
+    await page.getByRole("button", { name: "Cycle" }).click();
+    await expect(page.getByRole("button", { name: "Cycle" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  test("Follow lets one finger move the Julia constant @mobile", async ({ page }) => {
+    await page.getByRole("button", { name: "Follow" }).click();
+    await expect(page.getByRole("button", { name: "Julia" })).toHaveAttribute("aria-pressed", "true");
+    const a0 = (await settled(page)).get("a");
+    const box = (await page.locator("canvas").boundingBox())!;
+    await page.mouse.move(box.width * 0.3, box.height * 0.4);
+    await page.mouse.down();
+    await page.mouse.move(box.width * 0.7, box.height * 0.6, { steps: 8 });
+    await page.mouse.up();
+    expect((await settled(page)).get("a")).not.toBe(a0);
+  });
+
+  test("every key has an on-screen button @mobile", async ({ page }) => {
+    const i0 = Number((await settled(page)).get("i"));
+    await page.getByRole("button", { name: "More iterations" }).click();
+    expect(Number((await settled(page)).get("i"))).toBeGreaterThan(i0);
+    const s0 = Number((await settled(page)).get("s"));
+    await page.getByRole("button", { name: "Zoom in" }).click();
+    expect(Number((await settled(page)).get("s"))).toBeLessThan(s0);
+    await page.getByRole("button", { name: "Reset" }).click();
+    expect(Number((await settled(page)).get("s"))).toBeCloseTo(s0, 3);
+  });
+
+  test("share falls back to links when the share sheet is missing", async ({ page }) => {
+    await page.evaluate(() => { Object.defineProperty(navigator, "share", { value: undefined, configurable: true }); });
+    await page.getByRole("button", { name: "Share" }).click();
+    const sheet = page.getByTestId("capture-sheet");
+    await expect(sheet.getByRole("link", { name: "X" })).toHaveAttribute("href", /x\.com\/intent\/post/);
+    await expect(sheet.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", /demo/);
   });
 
   test("serves the expected build", async ({ page, request }) => {

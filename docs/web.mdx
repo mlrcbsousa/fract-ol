@@ -15,19 +15,27 @@ The browser version in [`web/`](https://github.com/mlrcbsousa/fract-ol/tree/main
 
 ## Adds
 
-| Key | Action |
-| --- | --- |
-| Drag, pinch | Pan and zoom on touch screens and trackpads |
-| `1` `2` `3` | Switch fractal |
-| `j` | The Julia constant follows the mouse |
-| `[` `]` | Fewer or more iterations (20 to 5000) |
-| `s` | Smooth or banded colouring |
-| `p` | Save a PNG |
-| `v` | Start or stop a video recording (MP4 or WebM) |
-| `d` | Dive: zoom continuously toward a detailed spot |
-| `r`, `Esc` | Reset everything |
+Built for phones first: every key below also has a button in the bottom toolbar, and the toolbar wraps onto more rows on narrow screens.
 
-The address bar keeps the current view, so you can share a link to a spot.
+| Key | Button | Action |
+| --- | --- | --- |
+| Drag, pinch | | Pan and zoom on touch screens and trackpads |
+| `1` `2` `3` | Mandelbrot, Julia, Burning Ship | Switch fractal |
+| `c` | palette name | Next palette: the three C colour rotations, then Fire, Ocean, Neon, Aurora, Mono |
+| `a` | Cycle | Animate the palette (good for recordings) |
+| `{` `}` | | Fewer or more colour bands (cosine palettes) |
+| `j` | Follow | The Julia constant follows the mouse. On a phone, one finger drags it; two fingers still pinch |
+| `[` `]` | Iter−, Iter+ | Fewer or more iterations (20 to 5000) |
+| `s` | Smooth | Smooth or banded colouring |
+| `p` | Snapshot | Re-render at 3840 px and save a sharp PNG |
+| `v` | Record | Start or stop a video (MP4 where the browser can, else WebM) |
+| | Share | Share the view: the phone's share sheet, or WhatsApp, X, Bluesky, LinkedIn, Facebook, Reddit links |
+| `d` | Dive | Zoom continuously toward a detailed spot |
+| `r`, `Esc` | Reset | Reset everything |
+
+After a snapshot or a recording, a sheet shows the file with **Share…** (sends the file itself where the device supports it), **Save**, **Copy link** and the social links. The address bar keeps the view and palette, so a shared link reopens the same spot, and its link preview shows the demo card.
+
+Capture, recording and sharing come from the `canvas-capture-share` library, vendored in `web/src/vendor/`.
 
 ## Limits
 
