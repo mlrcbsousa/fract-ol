@@ -1,0 +1,66 @@
+site_name: fract-ol
+site_description: An interactive fractal explorer in C and MiniLibX (42 School), with a WebGL browser version
+site_url: https://mlrcbsousa.github.io/fract-ol/
+repo_url: https://github.com/mlrcbsousa/fract-ol
+repo_name: mlrcbsousa/fract-ol
+edit_uri: edit/main/docs/
+
+nav:
+  - Home: index.md
+  - Usage: usage.md
+  - Architecture: architecture.md
+  - Browser demo: web.md
+  - Development: development.md
+
+theme:
+  name: material
+  palette:
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: deep purple
+      accent: lime
+      toggle:
+        icon: material/weather-sunny
+        name: Light mode
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: deep purple
+      accent: lime
+      toggle:
+        icon: material/weather-night
+        name: Dark mode
+  icon:
+    logo: material/blur
+    repo: fontawesome/brands/github
+  features:
+    - navigation.instant
+    - navigation.top
+    - content.code.copy
+    - content.action.edit
+    - search.highlight
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc:
+      permalink: true
+  - pymdownx.details
+  - pymdownx.keys
+  - pymdownx.highlight
+  - pymdownx.inlinehilite
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+
+exclude_docs: |
+  requirements.txt
+
+validation:
+  links:
+    unrecognized_links: ignore

@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build and test
+    runs-on: ubuntu-latest
+    # MiniLibX, X11 headers, Xvfb, mlx-shot and norminette come prebuilt.
+    # Source: github.com/mlrcbsousa/42-pipeline/tree/main/docker/minilibx
+    container: ghcr.io/mlrcbsousa/minilibx:latest
+    env:
+      MLX_DIR: /opt/minilibx-linux
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build
+        run: make MLX_DIR=$MLX_DIR
+
+      - name: No relink on second make
+        run: |
+          OUTPUT=$(make MLX_DIR=$MLX_DIR 2>&1)
+          echo "$OUTPUT"
+          if echo "$OUTPUT" | grep -qE '\b(gcc|cc|ar)\b'; then
+            echo "::error::make relinked on a second run"
+            exit 1
+          fi
+
+      - name: Norminette (fract-ol sources)
+        run: norminette fractol.c srcs includes linux mac
+
+      - name: Norminette (libft, report only)
+        run: norminette libft || echo "::warning::libft has norminette errors"
+
+      - name: Tests (arguments + headless render)
+        run: make test MLX_DIR=$MLX_DIR
+
+      - name: Render screenshots
+        run: make screenshots MLX_DIR=$MLX_DIR
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: docs/assets/
+
