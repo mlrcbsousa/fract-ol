@@ -54,6 +54,8 @@ struct	s_app
 // Hooks
 void	draw(t_app *self);
 void	set_hooks(t_app *self);
+void	usage(void);
+void	fail(char *msg);
 
 // Formulas
 int		mandelbrot(int i, int j, t_app *self);
