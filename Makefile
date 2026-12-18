@@ -17,7 +17,8 @@ RM			= rm -f
 INC			= -Iincludes -Ilibft
 UNAME 	:= ${shell uname}
 OBJ			= ${SRC:.c=.o}
-SRC			= fractol.c srcs/range.c srcs/draw.c srcs/hooks.c srcs/formulas.c
+SRC			= fractol.c srcs/range.c srcs/draw.c srcs/hooks.c srcs/formulas.c \
+					srcs/errors.c
 
 NAME		= fractol
 

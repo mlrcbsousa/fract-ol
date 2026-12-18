@@ -40,6 +40,15 @@ expect_usage "Julia without constant" Julia
 expect_usage "Julia with one value"   Julia 0.3
 expect_usage "Julia with non-number"  Julia 0.3 abc
 
+echo "No display"
+out=$(env -u DISPLAY timeout 5 "$BIN" Mandelbrot 2>&1)
+code=$?
+if [[ $code -eq 1 && "$out" == *"cannot open display"* ]]; then
+	ok "fails cleanly without DISPLAY"
+else
+	bad "fails cleanly without DISPLAY (exit $code: $out)"
+fi
+
 echo "Rendering (headless)"
 if ! command -v Xvfb > /dev/null; then
 	echo "  skipped: Xvfb not installed (run 'make docker')"
