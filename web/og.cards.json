@@ -1,0 +1,19 @@
+[
+  {
+    "out": "../docs/assets/og.jpg",
+    "path": "fract-ol",
+    "title": ["Fractals,", "zoomed at", "the cursor."],
+    "size": 76,
+    "meta": "C · MiniLibX · Mandelbrot · Julia · Burning Ship",
+    "image": "../docs/assets/burning-ship.png",
+    "position": "center"
+  },
+  {
+    "out": "../docs/assets/og-demo.jpg",
+    "path": "fract-ol/demo",
+    "title": ["fract-ol in", "the browser."],
+    "meta": "Zoom, pan, record · WebGL2 port",
+    "image": "../docs/assets/mandelbrot.png",
+    "position": "35% center"
+  }
+]

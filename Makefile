@@ -75,7 +75,9 @@ help:
 					@echo "make docker          build and test inside ${IMAGE}"
 					@echo "make docker-shots    render the screenshots inside ${IMAGE}"
 					@echo "make web             build the browser version into web/dist/"
+					@echo "make e2e             Playwright tests on docs + demo in site/"
 					@echo "make docs            build docs site + browser demo into site/"
+					@echo "make docs-serve      preview the docs at http://localhost:3000/fract-ol/"
 					@echo "make style | valgrind | clean | fclean | re"
 
 run:			${NAME}
@@ -106,9 +108,14 @@ web:
 					cd web && npm ci && npm run build
 
 docs:			web
-					mkdocs build --strict
-					mkdir -p site/demo
-					cp web/dist/index.html site/demo/index.html
+					cd website && npm ci && npm run build
+					rm -rf site && cp -r website/out site
+
+docs-serve:		web
+					cd website && npm ci && npm run dev
+
+e2e:			docs
+					cd web && npx playwright test
 
 clean:
 					${MAKE} clean -C libft
@@ -118,9 +125,9 @@ clean:
 fclean:		clean
 					${MAKE} fclean -C libft
 					${RM} ${NAME}
-					${RM} -r mlx site web/dist
+					${RM} -r mlx site web/dist website/out website/.next
 
 re: 			fclean all
 
 .PHONY : 	all clean fclean re help run style test valgrind screenshots \
-					docker docker-shots web docs
+					docker docker-shots web docs docs-serve e2e

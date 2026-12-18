@@ -1,0 +1,64 @@
+---
+title: Fractals in C
+description: An interactive fractal explorer written in C with MiniLibX, with a WebGL port you can try in the browser.
+---
+
+<Hero
+  label="fract-ol"
+  title={<>Fractals,<br />zoomed at<br />the cursor.</>}
+  lead="An interactive fractal explorer written in C with MiniLibX. It draws the Mandelbrot, Julia and Burning Ship sets: zoom with the mouse wheel, pan with the arrow keys and cycle colours with C."
+  image="assets/zoom.gif"
+  imageAlt="Zooming into the Mandelbrot set"
+  demo="demo/"
+  github="https://github.com/mlrcbsousa/fract-ol"
+/>
+
+<Spec items={[["language", "C"], ["graphics", "MiniLibX (X11)"], ["sets", "Mandelbrot, Julia, Burning Ship"], ["browser port", "TypeScript + WebGL2"]]} />
+
+## The three sets
+
+| Mandelbrot | Julia (c = -0.8 + 0.156i) | Burning Ship |
+| --- | --- | --- |
+| ![Mandelbrot](assets/mandelbrot.png) | ![Julia](assets/julia.png) | ![Burning Ship](assets/burning-ship.png) |
+
+*Rendered in CI from the real binary on a virtual display.*
+
+## Quick start
+
+<Tabs items={["Linux", "Docker"]}>
+<Tab value="Linux">
+
+```bash
+git clone https://github.com/mlrcbsousa/fract-ol.git && cd fract-ol
+make                      # fetches MiniLibX on Linux, builds libft and fractol
+./fractol Mandelbrot
+```
+
+</Tab>
+<Tab value="Docker">
+
+```bash
+git clone https://github.com/mlrcbsousa/fract-ol.git && cd fract-ol
+make docker               # build and test in ghcr.io/mlrcbsousa/minilibx
+make docker-shots         # render the screenshots and zoom GIF headless
+```
+
+</Tab>
+</Tabs>
+
+## What's inside
+
+<Cards>
+  <Card title="Usage" href="./usage">
+    Arguments, controls and good Julia constants.
+  </Card>
+  <Card title="Architecture" href="./architecture">
+    How a pixel becomes a colour, and how zoom keeps the point under the cursor still.
+  </Card>
+  <Card title="Browser demo" href="./web">
+    The WebGL port: one fragment shader, 60 fps, video capture and shareable links.
+  </Card>
+  <Card title="Development" href="./development">
+    Build options, tests, screenshots, CI and installing MiniLibX by hand.
+  </Card>
+</Cards>
