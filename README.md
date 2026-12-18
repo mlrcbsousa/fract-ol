@@ -2,7 +2,7 @@
 
 An interactive fractal explorer in C and MiniLibX: Mandelbrot, Julia and Burning Ship sets, with mouse-wheel zoom, panning and colour shifts.
 
-> 42 School project. It teaches the basics of computer graphics: pixel buffers, complex-number maths, event hooks and mapping screen space to the complex plane.
+> Personal learning project. It teaches the basics of computer graphics: pixel buffers, complex-number maths, event hooks and mapping screen space to the complex plane.
 
 **[Try it in the browser](https://mlrcbsousa.github.io/fract-ol/demo/)** · **[Documentation](https://mlrcbsousa.github.io/fract-ol/)**
 
@@ -90,7 +90,7 @@ website/            docs site (Fumadocs, manuel.software design system)
 scripts/            test and screenshot scripts
 ```
 
-`libft/` is a vendored copy of my 42 libft with extra helpers (`ft_atof`, `ft_isfloat`, `ft_streq`). The top-level Makefile builds it with its own Makefile, so build from the repo root.
+`libft/` is a vendored copy of my C utility library (libft) with extra helpers (`ft_atof`, `ft_isfloat`, `ft_streq`). The top-level Makefile builds it with its own Makefile, so build from the repo root.
 
 ## Technical details
 
