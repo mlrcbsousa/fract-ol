@@ -12,7 +12,7 @@ npm run build      # type-checks, bundles, writes dist/index.html (one file)
 open dist/index.html
 ```
 
-Pushing to `main` deploys `dist/` to GitHub Pages (`.github/workflows/pages.yml`).
+Pushing to `main` deploys it to https://mlrcbsousa.github.io/fract-ol/demo/ alongside the docs (`.github/workflows/pages.yml`).
 
 | Key | Action |
 | --- | --- |

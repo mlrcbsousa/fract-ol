@@ -53,3 +53,11 @@ dkms.conf
 fractol
 mlx/.DS_Store
 .DS_Store
+
+# Fetched MiniLibX, docs site
+mlx/
+site/
+*.d
+.vscode/
+.idea/
+.env

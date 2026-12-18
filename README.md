@@ -1,93 +1,103 @@
 # fract-ol
 
-42 school fract'ol project
+An interactive fractal explorer in C and MiniLibX: Mandelbrot, Julia and Burning Ship sets, with mouse-wheel zoom, panning and colour shifts.
 
-**[Try it in the browser](https://mlrcbsousa.github.io/fract-ol/)**: a TypeScript + WebGL port of this renderer, in [`web/`](web/).
+> 42 School project. It teaches the basics of computer graphics: pixel buffers, complex-number maths, event hooks and mapping screen space to the complex plane.
 
-## How to Install Minilibx on a Mac
+**[Try it in the browser](https://mlrcbsousa.github.io/fract-ol/demo/)** · **[Documentation](https://mlrcbsousa.github.io/fract-ol/)**
 
-The dependencies should already be installed by default.
+![Zooming into the Mandelbrot set](docs/assets/zoom.gif)
 
-Download Minilibx **OpenGL** tgz file from the project page and extract it.
+| Mandelbrot | Julia (c = -0.8 + 0.156i) | Burning Ship |
+| --- | --- | --- |
+| ![Mandelbrot](docs/assets/mandelbrot.png) | ![Julia](docs/assets/julia.png) | ![Burning Ship](docs/assets/burning-ship.png) |
 
-```bash
-cd /path/to/mlx
-make
-```
+## Features
 
-Download the man files from the linux git repo below.
+- Three fractals: Mandelbrot, Julia (any constant from the command line) and Burning Ship.
+- Zoom in and out with the mouse wheel, centred on the cursor.
+- Pan with the arrow keys and cycle the palette with `C`.
+- Linux (X11) and macOS (OpenGL MiniLibX) builds.
+- A browser version in [`web/`](web/): the same maths in one WebGL shader, with smooth zoom, pinch, PNG snapshots and video recording.
 
-**TODO:** Add instructions for setting up manual
+## Getting started
 
-Copy files to `/usr/` path
+### Prerequisites
 
-```bash
-sudo cp libmlx.a /usr/local/lib/
-sudo cp mlx.h /usr/local/include/
-```
+- Linux: `gcc`, `make`, `git` and the X11 headers (`libx11-dev libxext-dev libbsd-dev`).
+- macOS: Xcode command line tools and MiniLibX for OpenGL installed as `libmlx`.
+- Or only Docker: everything builds inside `ghcr.io/mlrcbsousa/minilibx`.
 
-After that, to compile your project:
-
-```bash
-gcc -Wall -Wextra -Werror main.c -lm -lmlx -framework OpenGL -framework AppKit
-```
-
-## How to Install Minilibx on Linux
-
-Install dependencies
+### Build
 
 ```bash
-sudo apt-get install libxext-dev
-sudo apt-get install libxrandr-dev
-sudo apt-get install libx11-dev
-sudo apt-get install libbsd-dev
-sudo apt-get install libssl-dev
+git clone https://github.com/mlrcbsousa/fract-ol.git
+cd fract-ol
+make            # on Linux this also fetches MiniLibX (pinned) into mlx/
 ```
 
-Download and configure library
+No X11 headers? Build and test in the container instead:
 
 ```bash
-git clone https://github.com/42Paris/minilibx-linux.git
-cd minilibx-linux
-make
+make docker     # build + tests inside ghcr.io/mlrcbsousa/minilibx
 ```
 
-Create manual directory
+### Usage
 
 ```bash
-cd /usr/local/man/
-sudo mkdir man1
+./fractol Mandelbrot
+./fractol Julia -0.8 0.156
+./fractol "Burning Ship"
+make run FRACTAL=Julia ARGS="0.285 0.01"
 ```
 
-Return to the minilibx directory
+Any other input prints the usage and exits with status 1. Julia needs both parts of the constant `c = a + bi`.
 
-```bash
-cd /path/to/minilibx-linux
+| Input | Action |
+| --- | --- |
+| Mouse wheel | Zoom in or out at the cursor |
+| Arrow keys | Move the view by 5% |
+| `C` | Shift the colour palette |
+| `Esc` or close button | Quit |
+
+## Make targets
+
+| Target | What it does |
+| --- | --- |
+| `make` | Build `./fractol` (and libft, and MiniLibX on Linux) |
+| `make run` | Build and open `FRACTAL` (default Mandelbrot), with `ARGS` for Julia |
+| `make test` | Argument checks plus a headless render of each fractal (needs Xvfb) |
+| `make docker` / `make docker-shots` | Build and test, or render the screenshots, inside the MiniLibX image |
+| `make screenshots` | Re-render `docs/assets/` with `mlx-shot` |
+| `make web` / `make docs` | Build the browser version, or the docs site with the demo at `/demo/` |
+| `make style` / `make valgrind` | Norminette, or a memcheck run |
+| `make clean` / `fclean` / `re` | The usual |
+
+## Project structure
+
+```
+fractol.c           entry point: argument parsing, window and image setup
+srcs/formulas.c     Mandelbrot, Julia and Burning Ship escape-time loops
+srcs/draw.c         per-pixel colouring into the MiniLibX image
+srcs/hooks.c        keyboard, mouse-wheel zoom and window close
+srcs/range.c        mapping between screen pixels and the complex plane
+includes/           fractol.h, ft_mlx.h, ft_point.h, ft_range.h
+linux/ mac/         key codes per platform
+libft/              my libft (a copy, built by the Makefile; not a submodule)
+web/                browser version (TypeScript + WebGL2)
+docs/               documentation site (MkDocs)
+scripts/            test and screenshot scripts
 ```
 
-Copy files to `/usr/` path
+`libft/` is a vendored copy of my 42 libft with extra helpers (`ft_atof`, `ft_isfloat`, `ft_streq`). The top-level Makefile builds it with its own Makefile, so build from the repo root.
 
-```bash
-sudo cp man/man1/* /usr/local/man/man1/
-sudo cp libmlx.a /usr/local/lib/
-sudo cp mlx.h /usr/local/include/
-```
+## Technical details
 
-Test it, the following command must show the minilibx manual
+Each pixel is mapped to a point in the complex plane and iterated with `z = z² + c` until `|z| > 2` or 100 iterations pass. The iteration count picks a colour from a smooth polynomial palette, and the points that never escape stay black. Zooming rescales the axis ranges around the point under the cursor, so that point stays put on screen. [docs/architecture.md](docs/architecture.md) has the details.
 
-```bash
-man mlx
-```
+## Resources
 
-After that, to compile your project:
-
-```bash
-gcc -Wall -Wextra -Werror main.c -lbsd -lmlx -lXext -lX11
-```
-
-[Rule of Thumb: On a linking command line, libraries go after object files, not before them.](https://stackoverflow.com/questions/59287273/how-do-i-compile-using-minilibx)
-
-
-## Zooming at the Mouse Coordinates with Affine Transformations
-
-[Medium Article](https://medium.com/@benjamin.botto/zooming-at-the-mouse-coordinates-with-affine-transformations-86e7312fd50b)
+- [Documentation](https://mlrcbsousa.github.io/fract-ol/)
+- [Browser demo](https://mlrcbsousa.github.io/fract-ol/demo/)
+- [Zooming at the mouse coordinates with affine transformations](https://medium.com/@benjamin.botto/zooming-at-the-mouse-coordinates-with-affine-transformations-86e7312fd50b)
+- [MiniLibX for Linux](https://github.com/42Paris/minilibx-linux)
