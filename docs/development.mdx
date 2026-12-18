@@ -41,7 +41,9 @@ The tests check that every docs page and image loads and that the demo link reso
 
 ## Norminette
 
-`make style` runs norminette on the C sources, headers and libft. The fract-ol sources pass. `libft/ft_isfloat.c` has one line over 80 columns.
+`make style` runs norminette on the C sources, headers and libft; all of it passes.
+
+`libft/` is a vendored copy of [libft](https://github.com/mlrcbsousa/libft) 2, pinned in `libft.lock`. CI fails if anyone edits it by hand; update it with `make libft-sync V=x.y.z`.
 
 ## Installing MiniLibX by hand
 

@@ -14,7 +14,7 @@ CFLAGS	= -O3 -Wall -Wextra -Werror
 LINKS		= -lmlx -lm -Llibft -lft
 CC			= gcc
 RM			= rm -f
-INC			= -Iincludes -Ilibft
+INC			= -Iincludes -Ilibft/include
 UNAME 	:= ${shell uname}
 OBJ			= ${SRC:.c=.o}
 SRC			= fractol.c srcs/range.c srcs/draw.c srcs/hooks.c srcs/formulas.c \
@@ -67,6 +67,9 @@ ${MLX_DIR}/libmlx.a: | ${MLX_DIR}
 
 all:			${NAME}
 
+libft-sync:
+					sh libft/sync.sh ${V}
+
 help:
 					@echo "make                 build ./${NAME} (fetches MiniLibX on Linux)"
 					@echo "make run             open FRACTAL (default ${FRACTAL}); ARGS for Julia"
@@ -79,12 +82,13 @@ help:
 					@echo "make docs            build docs site + browser demo into site/"
 					@echo "make docs-serve      preview the docs at http://localhost:3000/fract-ol/"
 					@echo "make style | valgrind | clean | fclean | re"
+					@echo "make libft-sync V=x  vendor libft release x (never edit libft/ by hand)"
 
 run:			${NAME}
 					./${NAME} ${FRACTAL} ${ARGS}
 
 style:
-					-norminette fractol.c srcs includes linux mac libft
+					-norminette fractol.c srcs includes linux mac libft/src libft/include
 
 test:			${NAME}
 					./scripts/test.sh ./${NAME}
@@ -130,4 +134,4 @@ fclean:		clean
 re: 			fclean all
 
 .PHONY : 	all clean fclean re help run style test valgrind screenshots \
-					docker docker-shots web docs docs-serve e2e
+					docker docker-shots web docs docs-serve e2e libft-sync

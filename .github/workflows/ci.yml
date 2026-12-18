@@ -36,8 +36,11 @@ jobs:
       - name: Norminette (fract-ol sources)
         run: norminette fractol.c srcs includes linux mac
 
-      - name: Norminette (libft, report only)
-        run: norminette libft || echo "::warning::libft has norminette errors"
+      - name: libft matches libft.lock
+        run: sh libft/sync.sh --check
+
+      - name: Norminette (libft)
+        run: norminette libft/src libft/include
 
       - name: Tests (arguments + headless render)
         run: make test MLX_DIR=$MLX_DIR

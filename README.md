@@ -83,14 +83,14 @@ srcs/hooks.c        keyboard, mouse-wheel zoom and window close
 srcs/range.c        mapping between screen pixels and the complex plane
 includes/           fractol.h, ft_mlx.h, ft_point.h, ft_range.h
 linux/ mac/         key codes per platform
-libft/              my libft (a copy, built by the Makefile; not a submodule)
+libft/              shared C library (mlrcbsousa/libft), pinned in libft.lock
 web/                browser version (TypeScript + WebGL2)
 docs/               documentation pages (.mdx) and images
 website/            docs site (Fumadocs, manuel.software design system)
 scripts/            test and screenshot scripts
 ```
 
-`libft/` is a vendored copy of my C utility library (libft) with extra helpers (`ft_atof`, `ft_isfloat`, `ft_streq`). The top-level Makefile builds it with its own Makefile, so build from the repo root.
+`libft/` is a vendored copy of [libft](https://github.com/mlrcbsousa/libft) 2.0.1, pinned in `libft.lock` and checked in CI. Update it with `make libft-sync V=x.y.z`, never by hand. The top-level Makefile builds it, so build from the repo root.
 
 ## Technical details
 
