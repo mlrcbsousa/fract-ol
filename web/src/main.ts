@@ -1,9 +1,11 @@
 // fract-ol in the browser: a TypeScript + WebGL2 port of mlrcbsousa/fract-ol.
-// Same three fractals, same palette formula, same controls (arrows, scroll,
-// "c" to shift colours), plus drag to pan, pinch to zoom, live Julia,
-// PNG snapshots, video recording and an auto-zoom "dive" for recordings.
+// Same three fractals, same palette formula and the same keys as the C
+// version, plus: a palette picker with colour cycling, drag to pan, pinch to
+// zoom, a live Julia constant you can drag on a phone, sharp 4K snapshots,
+// video recording and sharing (vendored canvas-capture-share), and an
+// auto-zoom "dive" for recordings. Mobile first: every key has a button.
 
-import { createCapture } from "./capture";
+import { createCaptureShare } from "./vendor/canvas-capture-share/index";
 
 type FractalId = 0 | 1 | 2; // Mandelbrot, Julia, Burning Ship
 
@@ -17,7 +19,10 @@ interface State {
   fractal: FractalId;
   view: View;
   julia: [number, number];
-  shift: number;      // palette rotation, 0..2 (the "c" key)
+  palette: number;    // index into PALETTES (the "c" key cycles them)
+  cycle: boolean;     // animate the palette offset (the "a" key)
+  offset: number;     // palette offset, 0..1
+  density: number;    // colour bands per escape range
   maxIter: number;
   smooth: boolean;
   followMouse: boolean; // Julia constant tracks the pointer
@@ -25,6 +30,21 @@ interface State {
 }
 
 const NAMES = ["Mandelbrot", "Julia", "Burning Ship"] as const;
+
+// Palettes 0-2 are the C version's colour function with its three channel
+// rotations ("c" in the original). The rest are cosine palettes
+// (a + b·cos(2π(c·t + d))), which cycle smoothly and never band.
+interface Palette { name: string; a?: number[]; b?: number[]; c?: number[]; d?: number[]; rot?: 0 | 1 | 2 }
+export const PALETTES: Palette[] = [
+  { name: "Classic", rot: 0 },
+  { name: "Classic II", rot: 1 },
+  { name: "Classic III", rot: 2 },
+  { name: "Fire", a: [0.5, 0.2, 0.05], b: [0.5, 0.35, 0.1], c: [1, 1, 1], d: [0.0, 0.15, 0.2] },
+  { name: "Ocean", a: [0.1, 0.35, 0.55], b: [0.1, 0.3, 0.45], c: [1, 1, 1], d: [0.45, 0.5, 0.55] },
+  { name: "Neon", a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 1], d: [0.0, 0.33, 0.67] },
+  { name: "Aurora", a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 0.5], d: [0.8, 0.9, 0.3] },
+  { name: "Mono", a: [0.5, 0.5, 0.5], b: [0.5, 0.5, 0.5], c: [1, 1, 1], d: [0, 0, 0] },
+];
 const HOME: View = { cx: 0, cy: 0, scale: 2 };
 
 const VERT = `#version 300 es
@@ -36,7 +56,8 @@ const FRAG = `#version 300 es
 precision highp float;
 uniform vec2 uRes; uniform vec2 uCenter; uniform float uScale;
 uniform int uFractal; uniform vec2 uC; uniform int uMax; uniform int uShift;
-uniform bool uSmooth;
+uniform bool uSmooth; uniform bool uCosine; uniform vec3 uA; uniform vec3 uB; uniform vec3 uCc; uniform vec3 uD;
+uniform float uOffset; uniform float uDensity;
 out vec4 color;
 
 float gen(float r, float p, float n) { return n * pow(1.0 - r, p) * pow(r, 4.0 - p); }
@@ -64,7 +85,12 @@ void main() {
       : vec2(z.x*z.x - z.y*z.y, 2.0*z.x*z.y) + c;
     it = max(0.0, it + 4.0 - log2(log2(length(z))));
   }
-  float r = sqrt(clamp(it / float(uMax), 0.0, 1.0));
+  if (uCosine) {
+    float t = uDensity * sqrt(it / float(uMax)) + uOffset;
+    color = vec4(clamp(uA + uB * cos(6.2831853 * (uCc * t + uD)), 0.0, 1.0), 1.0);
+    return;
+  }
+  float r = sqrt(clamp(fract(it / float(uMax) + uOffset), 0.0, 1.0));
   vec3 ch = vec3(gen(r, 2.0, 15.0), gen(r, 1.0, 9.0), gen(r, 3.0, 8.5));
   vec3 rgb = uShift == 0 ? ch : uShift == 1 ? ch.brg : ch.gbr;
   color = vec4(clamp(rgb, 0.0, 1.0), 1.0);
@@ -95,7 +121,11 @@ function readHash(s: State): void {
   s.view = { cx: num("x", HOME.cx), cy: num("y", HOME.cy), scale: num("s", HOME.scale) };
   s.julia = [num("a", s.julia[0]), num("b", s.julia[1])];
   s.maxIter = Math.round(num("i", s.maxIter));
+  const p = PALETTES.findIndex((x) => slugOf(x.name) === q.get("p"));
+  if (p >= 0) s.palette = p;
 }
+
+const slugOf = (n: string) => n.toLowerCase().replace(/ /g, "-");
 
 function writeHash(s: State): void {
   const q = new URLSearchParams({
@@ -103,6 +133,7 @@ function writeHash(s: State): void {
     x: s.view.cx.toPrecision(10), y: s.view.cy.toPrecision(10), s: s.view.scale.toPrecision(6),
     i: String(s.maxIter),
   });
+  if (s.palette) q.set("p", slugOf(PALETTES[s.palette].name));
   if (s.fractal === 1) { q.set("a", s.julia[0].toFixed(4)); q.set("b", s.julia[1].toFixed(4)); }
   try { history.replaceState(null, "", "#" + q.toString()); } catch { /* sandboxed frame */ }
 }
@@ -120,10 +151,11 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
   gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
   const u = (n: string) => gl.getUniformLocation(prog, n);
   const U = { res: u("uRes"), center: u("uCenter"), scale: u("uScale"), fractal: u("uFractal"),
-    c: u("uC"), max: u("uMax"), shift: u("uShift"), smooth: u("uSmooth") };
+    c: u("uC"), max: u("uMax"), shift: u("uShift"), smooth: u("uSmooth"),
+    cosine: u("uCosine"), A: u("uA"), B: u("uB"), C: u("uCc"), D: u("uD"), offset: u("uOffset"), density: u("uDensity") };
 
-  const s: State = { fractal: 0, view: { ...HOME }, julia: [-0.8, 0.156], shift: 0,
-    maxIter: 200, smooth: true, followMouse: false, dive: false };
+  const s: State = { fractal: 0, view: { ...HOME }, julia: [-0.8, 0.156], palette: 0, cycle: false, offset: 0,
+    density: 3, maxIter: 200, smooth: true, followMouse: false, dive: false };
   readHash(s);
 
   // "r" puts everything back as it was on load: view, colours, iterations,
@@ -131,7 +163,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
   const reset = () => {
     target = { ...HOME };
     s.view = { ...HOME };
-    s.shift = 0; s.maxIter = 200; s.julia = [-0.8, 0.156];
+    s.palette = 0; s.cycle = false; s.offset = 0; s.density = 3; s.maxIter = 200; s.julia = [-0.8, 0.156];
     s.followMouse = false; s.dive = false;
     dirty = true;
   };
@@ -182,7 +214,11 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
     const prev = pointers.get(e.pointerId);
     if (!prev) return;
     const h = canvas.getBoundingClientRect().height / 2;
-    if (pointers.size === 1) {
+    if (pointers.size === 1 && s.fractal === 1 && s.followMouse) {
+      // On a phone there is no hover: with "Follow" on, one finger moves the
+      // Julia constant instead of panning (two fingers still pinch).
+      s.julia = toComplex(e.clientX, e.clientY, HOME);
+    } else if (pointers.size === 1) {
       target.cx -= ((e.clientX - prev.x) / h) * target.scale;
       target.cy += ((e.clientY - prev.y) / h) * target.scale;
       s.view = { ...target }; // panning follows the finger exactly
@@ -205,17 +241,18 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
       case "ArrowRight": target.cx += step; break;
       case "ArrowUp": target.cy += step; break;
       case "ArrowDown": target.cy -= step; break;
-      case "c": case "C": s.shift = (s.shift + 1) % 3; break;
+      case "c": case "C": nextPalette(); break;
+      case "a": case "A": s.cycle = !s.cycle; break;
+      case "{": s.density = Math.max(0.5, s.density / 1.25); break;
+      case "}": s.density = Math.min(40, s.density * 1.25); break;
       case "+": case "=": zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.2); break;
       case "-": zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.2); break;
       case "1": case "2": case "3": s.fractal = (+e.key - 1) as FractalId; target = { ...HOME }; s.view = { ...HOME }; s.dive = false; break;
-      case "j": case "J": s.followMouse = !s.followMouse; break;
+      case "j": case "J": toggleFollow(); break;
       case "s": case "S": s.smooth = !s.smooth; break;
       case "[": s.maxIter = Math.max(20, Math.round(s.maxIter / 1.25)); break;
       case "]": s.maxIter = Math.min(5000, Math.round(s.maxIter * 1.25)); break;
-      case "Escape":
-        if (!panel.hidden) { panel.hidden = true; break; }
-        reset(); break;
+      case "Escape": reset(); break;
       case "r": case "R": reset(); break;
       case "p": case "P": snap(); break;
       case "v": case "V": rec(); break;
@@ -232,17 +269,36 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
     }));
 
   const slug = () => NAMES[s.fractal].toLowerCase().replace(" ", "-");
-  const panel = document.querySelector<HTMLElement>("#capture")!;
-  const capture = createCapture(canvas, panel, () => { dirty = true; draw(); });
   const recBtn = hud.querySelector<HTMLButtonElement>("[data-rec]")!;
-  const snap = () => capture.snapshot(`fractol-${slug()}`);
-  const rec = () => {
-    const on = capture.toggleRecording(`fractol-${slug()}`);
-    recBtn.setAttribute("aria-pressed", String(on));
-    recBtn.textContent = on ? "Stop" : "Record";
-  };
+  const capture = createCaptureShare({
+    canvas,
+    render: () => { dirty = true; draw(); },
+    name: () => `fractal-${slug()}`,
+    share: () => {
+      writeHash(s);
+      return { title: "Fractal explorer", text: `${NAMES[s.fractal]} at ${zoomText()} zoom`, url: location.href };
+    },
+    onRecordingChange: (on) => {
+      recBtn.setAttribute("aria-pressed", String(on));
+      recBtn.textContent = on ? "Stop" : "Record";
+      dirty = true;
+    },
+  });
+  const snap = () => { void capture.snapshot(); };
+  const rec = () => { capture.toggleRecording(); };
   hud.querySelector("[data-snap]")!.addEventListener("click", snap);
   recBtn.addEventListener("click", rec);
+  hud.querySelector("[data-share]")!.addEventListener("click", () => { void capture.shareLink(); });
+
+  // On-screen controls for every key, so a phone can do everything a keyboard can.
+  const paletteBtn = hud.querySelector<HTMLButtonElement>("[data-palette]")!;
+  const followBtn = hud.querySelector<HTMLButtonElement>("[data-follow]")!;
+  const nextPalette = () => { s.palette = (s.palette + 1) % PALETTES.length; dirty = true; };
+  const toggleFollow = () => { s.followMouse = !s.followMouse; if (s.followMouse && s.fractal !== 1) { s.fractal = 1; target = { ...HOME }; s.view = { ...HOME }; } dirty = true; };
+  paletteBtn.addEventListener("click", nextPalette);
+  followBtn.addEventListener("click", toggleFollow);
+  const press = (key: string) => window.dispatchEvent(new KeyboardEvent("keydown", { key }));
+  hud.querySelectorAll<HTMLButtonElement>("[data-key]").forEach((b) => b.addEventListener("click", () => press(b.dataset.key!)));
   // From the start view, dive toward a spot with detail rather than the black
   // middle. View y is flipped for Mandelbrot and Burning Ship, as in the shader.
   const DIVE_SPOTS: [number, number][] = [[-0.743643887, -0.131825904], [0, 0], [-1.7626, 0.0281]];
@@ -257,6 +313,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
   hud.querySelector("[data-dive]")!.addEventListener("click", toggleDive);
 
   const info = hud.querySelector<HTMLElement>("[data-info]")!;
+  const zoomText = () => { const z = HOME.scale / s.view.scale; return `${z < 1000 ? z.toFixed(1) : z.toExponential(1)}×`; };
   let lastHash = 0;
   let hashPending = false; // a change not yet in the address bar (writes are throttled)
   let now = 0;
@@ -269,21 +326,33 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
     gl.uniform1i(U.fractal, s.fractal);
     gl.uniform2f(U.c, s.julia[0], s.julia[1]);
     gl.uniform1i(U.max, s.maxIter);
-    gl.uniform1i(U.shift, s.shift);
+    const pal = PALETTES[s.palette];
+    gl.uniform1i(U.shift, pal.rot ?? 0);
+    gl.uniform1i(U.cosine, pal.a ? 1 : 0);
+    if (pal.a) { gl.uniform3fv(U.A, pal.a); gl.uniform3fv(U.B, pal.b!); gl.uniform3fv(U.C, pal.c!); gl.uniform3fv(U.D, pal.d!); }
+    gl.uniform1f(U.offset, s.offset);
+    gl.uniform1f(U.density, s.density);
     gl.uniform1i(U.smooth, s.smooth ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
     hud.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.f! === s.fractal)));
     hud.querySelector("[data-dive]")!.setAttribute("aria-pressed", String(s.dive));
-    const zoom = HOME.scale / s.view.scale;
-    info.textContent = `${NAMES[s.fractal]} · zoom ${zoom < 1000 ? zoom.toFixed(1) : zoom.toExponential(1)}× · ${s.maxIter} iter`
+    hud.querySelector("[data-key=a]")!.setAttribute("aria-pressed", String(s.cycle));
+    followBtn.setAttribute("aria-pressed", String(s.followMouse));
+    hud.querySelector("[data-key=s]")!.setAttribute("aria-pressed", String(s.smooth));
+    paletteBtn.textContent = PALETTES[s.palette].name;
+    info.textContent = `${NAMES[s.fractal]} · zoom ${zoomText()} · ${s.maxIter} iter`
       + (s.fractal === 1 ? ` · c = ${s.julia[0].toFixed(3)} ${s.julia[1] < 0 ? "−" : "+"} ${Math.abs(s.julia[1]).toFixed(3)}i` : "")
       + (s.view.scale < 2e-5 ? " · float precision limit" : "")
       + (capture.recording ? " · ● recording" : "");
     hashPending = true;
     dirty = false;
   };
+  let prevT = 0;
   const frame = (t: number) => {
+    const dt = prevT ? Math.min(0.1, (t - prevT) / 1000) : 0;
+    prevT = t;
     now = t;
+    if (s.cycle) { s.offset = (s.offset + dt * 0.08) % 1; dirty = true; }
     if (s.dive) {
       if (target.scale > 2e-5) target.scale *= 0.985; else s.dive = false;
       dirty = true;
