@@ -1,0 +1,303 @@
+// fract-ol in the browser: a TypeScript + WebGL2 port of mlrcbsousa/fract-ol.
+// Same three fractals, same palette formula, same controls (arrows, scroll,
+// "c" to shift colours), plus drag to pan, pinch to zoom, live Julia,
+// PNG snapshots, video recording and an auto-zoom "dive" for recordings.
+
+import { createCapture } from "./capture";
+
+type FractalId = 0 | 1 | 2; // Mandelbrot, Julia, Burning Ship
+
+interface View {
+  cx: number;       // centre, real axis
+  cy: number;       // centre, imaginary axis
+  scale: number;    // half-height of the view in complex units
+}
+
+interface State {
+  fractal: FractalId;
+  view: View;
+  julia: [number, number];
+  shift: number;      // palette rotation, 0..2 (the "c" key)
+  maxIter: number;
+  smooth: boolean;
+  followMouse: boolean; // Julia constant tracks the pointer
+  dive: boolean;        // keep zooming into the centre (for recordings)
+}
+
+const NAMES = ["Mandelbrot", "Julia", "Burning Ship"] as const;
+const HOME: View = { cx: 0, cy: 0, scale: 2 };
+
+const VERT = `#version 300 es
+in vec2 p; void main() { gl_Position = vec4(p, 0.0, 1.0); }`;
+
+// Fragment shader: one pixel = one orbit. Mirrors srcs/formulas.c and the
+// colour function in srcs/draw.c (n * (1-r)^p * r^(4-p) * 255, r = sqrt(i/max)).
+const FRAG = `#version 300 es
+precision highp float;
+uniform vec2 uRes; uniform vec2 uCenter; uniform float uScale;
+uniform int uFractal; uniform vec2 uC; uniform int uMax; uniform int uShift;
+uniform bool uSmooth;
+out vec4 color;
+
+float gen(float r, float p, float n) { return n * pow(1.0 - r, p) * pow(r, 4.0 - p); }
+
+void main() {
+  vec2 uv = (gl_FragCoord.xy - 0.5 * uRes) / (0.5 * uRes.y);
+  vec2 pt = uCenter + uv * uScale;
+  // The C version walks rows top-down for Mandelbrot and Burning Ship, which
+  // flips the imaginary axis; that is why the ship sails upright. Keep it.
+  if (uFractal != 1) pt.y = -pt.y;
+  vec2 z = uFractal == 1 ? pt : vec2(0.0);
+  vec2 c = uFractal == 1 ? uC : pt;
+  int i = 0;
+  for (; i < 5000; i++) {
+    if (i >= uMax || dot(z, z) > 4.0) break;
+    if (uFractal == 2) z = vec2(z.x*z.x - z.y*z.y, 2.0*abs(z.x*z.y)) + c;
+    else               z = vec2(z.x*z.x - z.y*z.y, 2.0*z.x*z.y) + c;
+  }
+  if (i >= uMax) { color = vec4(0, 0, 0, 1); return; }
+  float it = float(i);
+  if (uSmooth) {
+    // Run a few more steps so the escape radius is large, then remove banding.
+    for (int k = 0; k < 4; k++) z = uFractal == 2
+      ? vec2(z.x*z.x - z.y*z.y, 2.0*abs(z.x*z.y)) + c
+      : vec2(z.x*z.x - z.y*z.y, 2.0*z.x*z.y) + c;
+    it = max(0.0, it + 4.0 - log2(log2(length(z))));
+  }
+  float r = sqrt(clamp(it / float(uMax), 0.0, 1.0));
+  vec3 ch = vec3(gen(r, 2.0, 15.0), gen(r, 1.0, 9.0), gen(r, 3.0, 8.5));
+  vec3 rgb = uShift == 0 ? ch : uShift == 1 ? ch.brg : ch.gbr;
+  color = vec4(clamp(rgb, 0.0, 1.0), 1.0);
+}`;
+
+function compile(gl: WebGL2RenderingContext, type: number, src: string): WebGLShader {
+  const s = gl.createShader(type)!;
+  gl.shaderSource(s, src);
+  gl.compileShader(s);
+  if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s) ?? "shader");
+  return s;
+}
+
+function program(gl: WebGL2RenderingContext): WebGLProgram {
+  const p = gl.createProgram()!;
+  gl.attachShader(p, compile(gl, gl.VERTEX_SHADER, VERT));
+  gl.attachShader(p, compile(gl, gl.FRAGMENT_SHADER, FRAG));
+  gl.linkProgram(p);
+  if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p) ?? "link");
+  return p;
+}
+
+function readHash(s: State): void {
+  const q = new URLSearchParams(location.hash.slice(1));
+  const f = NAMES.findIndex((n) => n.toLowerCase().replace(" ", "-") === q.get("f"));
+  if (f >= 0) s.fractal = f as FractalId;
+  const num = (k: string, d: number) => (q.has(k) && isFinite(+q.get(k)!) ? +q.get(k)! : d);
+  s.view = { cx: num("x", HOME.cx), cy: num("y", HOME.cy), scale: num("s", HOME.scale) };
+  s.julia = [num("a", s.julia[0]), num("b", s.julia[1])];
+  s.maxIter = Math.round(num("i", s.maxIter));
+}
+
+function writeHash(s: State): void {
+  const q = new URLSearchParams({
+    f: NAMES[s.fractal].toLowerCase().replace(" ", "-"),
+    x: s.view.cx.toPrecision(10), y: s.view.cy.toPrecision(10), s: s.view.scale.toPrecision(6),
+    i: String(s.maxIter),
+  });
+  if (s.fractal === 1) { q.set("a", s.julia[0].toFixed(4)); q.set("b", s.julia[1].toFixed(4)); }
+  try { history.replaceState(null, "", "#" + q.toString()); } catch { /* sandboxed frame */ }
+}
+
+export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
+  const gl = canvas.getContext("webgl2", { antialias: false, preserveDrawingBuffer: true });
+  if (!gl) { hud.textContent = "WebGL2 is not available in this browser."; return; }
+  const prog = program(gl);
+  gl.useProgram(prog);
+  const buf = gl.createBuffer();
+  gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+  const loc = gl.getAttribLocation(prog, "p");
+  gl.enableVertexAttribArray(loc);
+  gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
+  const u = (n: string) => gl.getUniformLocation(prog, n);
+  const U = { res: u("uRes"), center: u("uCenter"), scale: u("uScale"), fractal: u("uFractal"),
+    c: u("uC"), max: u("uMax"), shift: u("uShift"), smooth: u("uSmooth") };
+
+  const s: State = { fractal: 0, view: { ...HOME }, julia: [-0.8, 0.156], shift: 0,
+    maxIter: 200, smooth: true, followMouse: false, dive: false };
+  readHash(s);
+
+  // "r" puts everything back as it was on load: view, colours, iterations,
+  // Julia constant, mouse-follow and dive.
+  const reset = () => {
+    target = { ...HOME };
+    s.view = { ...HOME };
+    s.shift = 0; s.maxIter = 200; s.julia = [-0.8, 0.156];
+    s.followMouse = false; s.dive = false;
+    dirty = true;
+  };
+
+  // Smooth zoom: the wheel sets a target, each frame eases toward it.
+  let target: View = { ...s.view };
+  let dirty = true;
+  const dpr = () => Math.min(window.devicePixelRatio || 1, 2);
+
+  const toComplex = (px: number, py: number, v: View = s.view): [number, number] => {
+    const r = canvas.getBoundingClientRect();
+    const x = ((px - r.left) - r.width / 2) / (r.height / 2);
+    const y = -((py - r.top) - r.height / 2) / (r.height / 2);
+    return [v.cx + x * v.scale, v.cy + y * v.scale];
+  };
+
+  const zoomAt = (px: number, py: number, factor: number) => {
+    const [mx, my] = toComplex(px, py, target);
+    const scale = Math.min(4, Math.max(1e-6, target.scale * factor));
+    const k = scale / target.scale;
+    target = { cx: mx + (target.cx - mx) * k, cy: my + (target.cy - my) * k, scale };
+    dirty = true;
+  };
+
+  const resize = () => {
+    canvas.width = Math.round(canvas.clientWidth * dpr());
+    canvas.height = Math.round(canvas.clientHeight * dpr());
+    dirty = true;
+  };
+  new ResizeObserver(resize).observe(canvas);
+
+  canvas.addEventListener("wheel", (e) => {
+    e.preventDefault();
+    zoomAt(e.clientX, e.clientY, Math.exp(e.deltaY * (e.deltaMode ? 0.05 : 0.0015)));
+  }, { passive: false });
+
+  // Drag to pan, pinch to zoom (pointer events cover mouse, pen and touch).
+  const pointers = new Map<number, { x: number; y: number }>();
+  canvas.addEventListener("pointerdown", (e) => { canvas.focus({ preventScroll: true }); canvas.setPointerCapture(e.pointerId); pointers.set(e.pointerId, { x: e.clientX, y: e.clientY }); });
+  const lift = (e: PointerEvent) => pointers.delete(e.pointerId);
+  canvas.addEventListener("pointerup", lift);
+  canvas.addEventListener("pointercancel", lift);
+  canvas.addEventListener("pointermove", (e) => {
+    if (s.fractal === 1 && s.followMouse && pointers.size === 0) {
+      s.julia = toComplex(e.clientX, e.clientY, HOME);
+      dirty = true;
+    }
+    const prev = pointers.get(e.pointerId);
+    if (!prev) return;
+    const h = canvas.getBoundingClientRect().height / 2;
+    if (pointers.size === 1) {
+      target.cx -= ((e.clientX - prev.x) / h) * target.scale;
+      target.cy += ((e.clientY - prev.y) / h) * target.scale;
+      s.view = { ...target }; // panning follows the finger exactly
+    } else if (pointers.size === 2) {
+      const other = [...pointers.entries()].find(([id]) => id !== e.pointerId)![1];
+      const d0 = Math.hypot(prev.x - other.x, prev.y - other.y);
+      const d1 = Math.hypot(e.clientX - other.x, e.clientY - other.y);
+      if (d0 > 0 && d1 > 0) zoomAt((e.clientX + other.x) / 2, (e.clientY + other.y) / 2, d0 / d1);
+    }
+    pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    dirty = true;
+  });
+
+  window.addEventListener("keydown", (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey) return; // leave browser shortcuts alone
+    const step = 0.05 * 2 * target.scale; // 5% of the view, like the C version
+    const r = canvas.getBoundingClientRect();
+    switch (e.key) {
+      case "ArrowLeft": target.cx -= step; break;
+      case "ArrowRight": target.cx += step; break;
+      case "ArrowUp": target.cy += step; break;
+      case "ArrowDown": target.cy -= step; break;
+      case "c": case "C": s.shift = (s.shift + 1) % 3; break;
+      case "+": case "=": zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1 / 1.2); break;
+      case "-": zoomAt(r.left + r.width / 2, r.top + r.height / 2, 1.2); break;
+      case "1": case "2": case "3": s.fractal = (+e.key - 1) as FractalId; target = { ...HOME }; s.view = { ...HOME }; s.dive = false; break;
+      case "j": case "J": s.followMouse = !s.followMouse; break;
+      case "s": case "S": s.smooth = !s.smooth; break;
+      case "[": s.maxIter = Math.max(20, Math.round(s.maxIter / 1.25)); break;
+      case "]": s.maxIter = Math.min(5000, Math.round(s.maxIter * 1.25)); break;
+      case "Escape":
+        if (!panel.hidden) { panel.hidden = true; break; }
+        reset(); break;
+      case "r": case "R": reset(); break;
+      case "p": case "P": snap(); break;
+      case "v": case "V": rec(); break;
+      case "d": case "D": toggleDive(); break;
+      default: return;
+    }
+    e.preventDefault();
+    dirty = true;
+  });
+
+  hud.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) =>
+    b.addEventListener("click", () => {
+      s.fractal = +b.dataset.f! as FractalId; target = { ...HOME }; s.view = { ...HOME }; s.dive = false; dirty = true;
+    }));
+
+  const slug = () => NAMES[s.fractal].toLowerCase().replace(" ", "-");
+  const panel = document.querySelector<HTMLElement>("#capture")!;
+  const capture = createCapture(canvas, panel, () => { dirty = true; draw(); });
+  const recBtn = hud.querySelector<HTMLButtonElement>("[data-rec]")!;
+  const snap = () => capture.snapshot(`fractol-${slug()}`);
+  const rec = () => {
+    const on = capture.toggleRecording(`fractol-${slug()}`);
+    recBtn.setAttribute("aria-pressed", String(on));
+    recBtn.textContent = on ? "Stop" : "Record";
+  };
+  hud.querySelector("[data-snap]")!.addEventListener("click", snap);
+  recBtn.addEventListener("click", rec);
+  // From the start view, dive toward a spot with detail rather than the black
+  // middle. View y is flipped for Mandelbrot and Burning Ship, as in the shader.
+  const DIVE_SPOTS: [number, number][] = [[-0.743643887, -0.131825904], [0, 0], [-1.7626, 0.0281]];
+  const toggleDive = () => {
+    s.dive = !s.dive;
+    if (s.dive && target.scale >= HOME.scale * 0.5) {
+      const [cx, cy] = DIVE_SPOTS[s.fractal];
+      target = { ...target, cx, cy };
+    }
+    dirty = true;
+  };
+  hud.querySelector("[data-dive]")!.addEventListener("click", toggleDive);
+
+  const info = hud.querySelector<HTMLElement>("[data-info]")!;
+  let lastHash = 0;
+  let now = 0;
+  const draw = () => {
+    if (!dirty) return;
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.uniform2f(U.res, canvas.width, canvas.height);
+    gl.uniform2f(U.center, s.view.cx, s.view.cy);
+    gl.uniform1f(U.scale, s.view.scale);
+    gl.uniform1i(U.fractal, s.fractal);
+    gl.uniform2f(U.c, s.julia[0], s.julia[1]);
+    gl.uniform1i(U.max, s.maxIter);
+    gl.uniform1i(U.shift, s.shift);
+    gl.uniform1i(U.smooth, s.smooth ? 1 : 0);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    hud.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.f! === s.fractal)));
+    hud.querySelector("[data-dive]")!.setAttribute("aria-pressed", String(s.dive));
+    const zoom = HOME.scale / s.view.scale;
+    info.textContent = `${NAMES[s.fractal]} · zoom ${zoom < 1000 ? zoom.toFixed(1) : zoom.toExponential(1)}× · ${s.maxIter} iter`
+      + (s.fractal === 1 ? ` · c = ${s.julia[0].toFixed(3)} ${s.julia[1] < 0 ? "−" : "+"} ${Math.abs(s.julia[1]).toFixed(3)}i` : "")
+      + (s.view.scale < 2e-5 ? " · float precision limit" : "")
+      + (capture.recording ? " · ● recording" : "");
+    if (now - lastHash > 300) { writeHash(s); lastHash = now; }
+    dirty = false;
+  };
+  const frame = (t: number) => {
+    now = t;
+    if (s.dive) {
+      if (target.scale > 2e-5) target.scale *= 0.985; else s.dive = false;
+      dirty = true;
+    }
+    // Ease the view toward the target: 20% of the remaining distance a frame.
+    const v = s.view;
+    const ds = Math.log(target.scale / v.scale);
+    if (Math.abs(ds) > 1e-4 || Math.abs(target.cx - v.cx) > v.scale * 1e-4 || Math.abs(target.cy - v.cy) > v.scale * 1e-4) {
+      const a = 0.2;
+      s.view = { scale: v.scale * Math.exp(ds * a), cx: v.cx + (target.cx - v.cx) * a, cy: v.cy + (target.cy - v.cy) * a };
+      dirty = true;
+    }
+    draw();
+    requestAnimationFrame(frame);
+  };
+  resize();
+  requestAnimationFrame(frame);
+}

@@ -1,0 +1,9 @@
+{
+  "name": "fractol-web",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && esbuild src/boot.ts --bundle --format=iife --outfile=dist/app.js && node build.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.24.0", "typescript": "^5.6.0" }
+}

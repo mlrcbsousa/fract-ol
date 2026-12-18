@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fract-ol in the browser</title>
+<meta name="claude:search" content="An interactive fractal explorer that renders the Mandelbrot, Julia and Burning Ship sets on the GPU. Scroll or pinch to zoom, drag to pan, shift colours and drag the Julia constant with the mouse. A browser port of a C fractal renderer, full screen on a black ground with a small floating toolbar.">
+<style>
+  :root { color-scheme: dark; font: 14px/1.4 system-ui, -apple-system, "Segoe UI", sans-serif; }
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  canvas { outline: none; display: block; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; }
+  #hud { position: fixed; left: 12px; top: 12px; right: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; pointer-events: none; }
+  #hud > * { pointer-events: auto; }
+  .bar { display: flex; gap: 2px; background: rgba(20,14,40,.72); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 3px; }
+  button { font: inherit; color: #ddd; background: transparent; border: 0; border-radius: 7px; padding: 6px 11px; cursor: pointer; }
+  button:hover { background: rgba(255,255,255,.08); }
+  button[aria-pressed="true"] { background: #6b3cf0; color: #fff; }
+  .info { color: #cfc6ff; background: rgba(20,14,40,.72); backdrop-filter: blur(8px); border-radius: 10px; padding: 7px 11px; font-variant-numeric: tabular-nums; }
+  details { position: fixed; right: 12px; bottom: 12px; color: #ddd; background: rgba(20,14,40,.8); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 8px 12px; max-width: 300px; }
+  summary { cursor: pointer; }
+  kbd { font: 12px ui-monospace, monospace; background: rgba(255,255,255,.1); border-radius: 4px; padding: 1px 5px; }
+  button[data-rec][aria-pressed="true"] { background: #d12a4a; color: #fff; }
+  #capture { position: fixed; left: 12px; bottom: 12px; display: grid; gap: 8px; justify-items: start; background: rgba(20,14,40,.9); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.12); border-radius: 10px; padding: 10px; max-width: min(360px, calc(100vw - 24px)); color: #ddd; }
+  #capture[hidden] { display: none; }
+  #capture img, #capture video { width: 100%; border-radius: 6px; }
+  #capture a { color: #cfc6ff; }
+  #capture p { margin: 0; }
+  ul { padding-left: 18px; margin: 8px 0 2px; }
+</style>
+</head>
+<body>
+<canvas aria-label="Fractal viewer" tabindex="0"></canvas>
+<div id="hud">
+  <div class="bar" role="group" aria-label="Fractal">
+    <button data-f="0">Mandelbrot</button><button data-f="1">Julia</button><button data-f="2">Burning Ship</button>
+  </div>
+  <div class="bar" role="group" aria-label="Capture">
+    <button data-snap title="Save PNG (p)">Snapshot</button><button data-rec title="Record video (v)">Record</button><button data-dive title="Auto zoom into the centre (d)">Dive</button>
+  </div>
+  <span class="info" data-info></span>
+</div>
+<details>
+  <summary>Controls</summary>
+  <ul>
+    <li>Scroll or pinch to zoom, drag to pan</li>
+    <li><kbd>←</kbd><kbd>→</kbd><kbd>↑</kbd><kbd>↓</kbd> move, <kbd>+</kbd><kbd>-</kbd> zoom</li>
+    <li><kbd>c</kbd> shift colours (as in the C version)</li>
+    <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick fractal, <kbd>r</kbd> reset everything</li>
+    <li><kbd>j</kbd> Julia follows the mouse</li>
+    <li><kbd>[</kbd><kbd>]</kbd> iterations, <kbd>s</kbd> smooth / banded colour</li>
+    <li><kbd>p</kbd> save PNG, <kbd>v</kbd> start/stop video, <kbd>d</kbd> dive (auto zoom)</li>
+  </ul>
+  The address bar keeps the view, so you can share a spot. Video is WebM or MP4, depending on the browser.
+</details>
+<div id="capture" hidden></div>
+<script>/*BUNDLE*/</script>
+</body>
+</html>

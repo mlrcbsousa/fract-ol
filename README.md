@@ -2,6 +2,8 @@
 
 42 school fract'ol project
 
+**[Try it in the browser](https://mlrcbsousa.github.io/fract-ol/)**: a TypeScript + WebGL port of this renderer, in [`web/`](web/).
+
 ## How to Install Minilibx on a Mac
 
 The dependencies should already be installed by default.
