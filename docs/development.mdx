@@ -1,4 +1,7 @@
-# Development
+---
+title: Development
+description: Build options, tests, screenshots, the docs site and CI.
+---
 
 ## Build options
 
@@ -25,7 +28,7 @@ The Makefile adds `-std=gnu17 -Wno-incompatible-pointer-types` on Linux. The cod
 ## CI
 
 - **CI** (`.github/workflows/ci.yml`) runs in the MiniLibX image. It builds, checks there is no relink, runs norminette and the tests, and uploads freshly rendered screenshots.
-- **Pages** (`.github/workflows/pages.yml`) builds this site with MkDocs and the browser demo with Node (`make docs`), then runs the Playwright tests against the built site on every PR. On `main` it deploys both to GitHub Pages, with the demo at `/demo/`, and runs the tests again against the live site. That run also checks that `demo/version.json` is the commit that was just deployed.
+- **Pages** (`.github/workflows/pages.yml`) builds this site (Fumadocs, in `website/`) and the browser demo with Node (`make docs`), then runs the Playwright tests against the built site on every PR. On `main` it deploys both to GitHub Pages, with the demo at `/demo/`, and runs the tests again against the live site. That run also checks that `demo/version.json` is the commit that was just deployed.
 
 ## End-to-end tests
 
@@ -44,28 +47,49 @@ The tests check that every docs page and image loads and that the demo link reso
 
 You only need this if you don't use the Makefile's fetch or Docker.
 
-=== "Linux"
+<Tabs items={["Linux", "macOS"]}>
+<Tab value="Linux">
 
-    ```bash
-    sudo apt-get install libxext-dev libxrandr-dev libx11-dev libbsd-dev libssl-dev
-    git clone https://github.com/42Paris/minilibx-linux.git
-    cd minilibx-linux && make
-    sudo mkdir -p /usr/local/man/man1
-    sudo cp man/man1/* /usr/local/man/man1/
-    sudo cp libmlx.a /usr/local/lib/
-    sudo cp mlx.h /usr/local/include/
-    man mlx            # should show the MiniLibX manual
-    ```
+```bash
+sudo apt-get install libxext-dev libxrandr-dev libx11-dev libbsd-dev libssl-dev
+git clone https://github.com/42Paris/minilibx-linux.git
+cd minilibx-linux && make
+sudo mkdir -p /usr/local/man/man1
+sudo cp man/man1/* /usr/local/man/man1/
+sudo cp libmlx.a /usr/local/lib/
+sudo cp mlx.h /usr/local/include/
+man mlx            # should show the MiniLibX manual
+```
 
-    Then compile with `gcc -Wall -Wextra -Werror main.c -lbsd -lmlx -lXext -lX11`. On a linking command line, libraries go after object files.
+Then compile with `gcc -Wall -Wextra -Werror main.c -lbsd -lmlx -lXext -lX11`. On a linking command line, libraries go after object files.
 
-=== "macOS"
+</Tab>
+<Tab value="macOS">
 
-    Download the MiniLibX **OpenGL** archive from the project page, extract it and run `make`. Then:
+Download the MiniLibX **OpenGL** archive from the project page, extract it and run `make`. Then:
 
-    ```bash
-    sudo cp libmlx.a /usr/local/lib/
-    sudo cp mlx.h /usr/local/include/
-    ```
+```bash
+sudo cp libmlx.a /usr/local/lib/
+sudo cp mlx.h /usr/local/include/
+```
 
-    Compile with `gcc -Wall -Wextra -Werror main.c -lm -lmlx -framework OpenGL -framework AppKit`.
+Compile with `gcc -Wall -Wextra -Werror main.c -lm -lmlx -framework OpenGL -framework AppKit`.
+
+</Tab>
+</Tabs>
+
+## Docs site
+
+The site is [Fumadocs](https://fumadocs.dev) (Next.js, shadcn-style UI) in `website/`, themed with the
+manuel.software design system. The pages are the `.mdx` files in `docs/` (order in `docs/meta.json`);
+`website/scripts/sync.mjs` copies them, `docs/assets/` and the browser demo into the app before each build.
+Repo-specific settings live in `website/site.config.ts`.
+
+```bash
+make docs-serve   # http://localhost:3000/fract-ol/, reloads on save
+make docs         # static export into site/ (docs at /, demo at /demo/)
+```
+
+Every page and the demo carry Open Graph and Twitter/X card tags with a 1200×630 preview card
+(`docs/assets/og.jpg`, `og-demo.jpg`, rendered by `cd web && npm run og` from `web/og.cards.json`).
+`web/e2e/meta.spec.ts` checks them.

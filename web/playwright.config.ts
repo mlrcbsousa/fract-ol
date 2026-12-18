@@ -1,17 +1,19 @@
 // Regression tests for the docs site and the browser demo.
-// - Locally and on PRs: serves ../site (built by `make docs`) on :8000.
+// - Locally and on PRs: serves ../site (built by `make docs`) on :8000 under
+//   the same base path as GitHub Pages (/fract-ol/), so links are tested as deployed.
 // - After a deploy: SITE_URL=https://mlrcbsousa.github.io/fract-ol/ tests the live site,
 //   and EXPECT_SHA makes it check that the live build is the deployed commit.
 import { defineConfig, devices } from "@playwright/test";
 
 const live = process.env.SITE_URL;
+const base = (process.env.DOCS_BASE_PATH ?? "/fract-ol").replace(/\/$/, "");
 export default defineConfig({
   testDir: "e2e",
   timeout: 30_000,
   retries: live ? 2 : 0, // a fresh Pages deploy can take a moment to propagate
   reporter: process.env.CI ? [["list"], ["html", { open: "never" }]] : "list",
   use: {
-    baseURL: live ?? "http://localhost:8000/",
+    baseURL: live ?? `http://localhost:8000${base}/`,
     trace: "off",
     launchOptions: process.env.PW_CHROMIUM ? { executablePath: process.env.PW_CHROMIUM } : {},
   },
@@ -20,8 +22,8 @@ export default defineConfig({
     { name: "mobile", use: { ...devices["Pixel 7"] }, grep: /@mobile/ },
   ],
   webServer: live ? undefined : {
-    command: "python3 -m http.server 8000 --directory ../site",
-    url: "http://localhost:8000/",
+    command: `mkdir -p ../.serve && ln -sfn ../site ../.serve${base || "/root"} && python3 -m http.server 8000 --directory ../.serve${base ? "" : "/root"}`,
+    url: `http://localhost:8000${base}/`,
     reuseExistingServer: true,
   },
 });

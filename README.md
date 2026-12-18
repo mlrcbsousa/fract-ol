@@ -85,7 +85,8 @@ includes/           fractol.h, ft_mlx.h, ft_point.h, ft_range.h
 linux/ mac/         key codes per platform
 libft/              my libft (a copy, built by the Makefile; not a submodule)
 web/                browser version (TypeScript + WebGL2)
-docs/               documentation site (MkDocs)
+docs/               documentation pages (.mdx) and images
+website/            docs site (Fumadocs, manuel.software design system)
 scripts/            test and screenshot scripts
 ```
 
