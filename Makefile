@@ -74,6 +74,7 @@ help:
 					@echo "make docker          build and test inside ${IMAGE}"
 					@echo "make docker-shots    render the screenshots inside ${IMAGE}"
 					@echo "make web             build the browser version into web/dist/"
+					@echo "make e2e             Playwright tests on docs + demo in site/"
 					@echo "make docs            build docs site + browser demo into site/"
 					@echo "make style | valgrind | clean | fclean | re"
 
@@ -107,7 +108,10 @@ web:
 docs:			web
 					mkdocs build --strict
 					mkdir -p site/demo
-					cp web/dist/index.html site/demo/index.html
+					cp web/dist/index.html web/dist/version.json site/demo/
+
+e2e:			docs
+					cd web && npx playwright test
 
 clean:
 					${MAKE} clean -C libft
@@ -122,4 +126,4 @@ fclean:		clean
 re: 			fclean all
 
 .PHONY : 	all clean fclean re help run style test valgrind screenshots \
-					docker docker-shots web docs
+					docker docker-shots web docs e2e

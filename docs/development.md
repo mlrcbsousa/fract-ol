@@ -25,7 +25,16 @@ The Makefile adds `-std=gnu17 -Wno-incompatible-pointer-types` on Linux. The cod
 ## CI
 
 - **CI** (`.github/workflows/ci.yml`) runs in the MiniLibX image. It builds, checks there is no relink, runs norminette and the tests, and uploads freshly rendered screenshots.
-- **Pages** (`.github/workflows/pages.yml`) builds this site with MkDocs and the browser demo with Node, and deploys both to GitHub Pages, with the demo at `/demo/`.
+- **Pages** (`.github/workflows/pages.yml`) builds this site with MkDocs and the browser demo with Node (`make docs`), then runs the Playwright tests against the built site on every PR. On `main` it deploys both to GitHub Pages, with the demo at `/demo/`, and runs the tests again against the live site. That run also checks that `demo/version.json` is the commit that was just deployed.
+
+## End-to-end tests
+
+```bash
+make e2e   # builds site/, serves it on :8000, runs web/e2e/*.spec.ts
+cd web && SITE_URL=https://mlrcbsousa.github.io/fract-ol/ npx playwright test   # live site
+```
+
+The tests check that every docs page and image loads and that the demo link resolves. In the demo, they check that it draws, that keys switch fractals, zoom and reset, that a shared link restores the view, that a snapshot downloads a PNG, and that the build version matches.
 
 ## Norminette
 

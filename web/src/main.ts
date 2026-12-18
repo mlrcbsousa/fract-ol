@@ -258,6 +258,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
 
   const info = hud.querySelector<HTMLElement>("[data-info]")!;
   let lastHash = 0;
+  let hashPending = false; // a change not yet in the address bar (writes are throttled)
   let now = 0;
   const draw = () => {
     if (!dirty) return;
@@ -278,7 +279,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
       + (s.fractal === 1 ? ` · c = ${s.julia[0].toFixed(3)} ${s.julia[1] < 0 ? "−" : "+"} ${Math.abs(s.julia[1]).toFixed(3)}i` : "")
       + (s.view.scale < 2e-5 ? " · float precision limit" : "")
       + (capture.recording ? " · ● recording" : "");
-    if (now - lastHash > 300) { writeHash(s); lastHash = now; }
+    hashPending = true;
     dirty = false;
   };
   const frame = (t: number) => {
@@ -296,6 +297,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
       dirty = true;
     }
     draw();
+    if (hashPending && now - lastHash > 300) { writeHash(s); lastHash = now; hashPending = false; }
     requestAnimationFrame(frame);
   };
   resize();
