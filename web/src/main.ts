@@ -3,9 +3,12 @@
 // version, plus: a palette picker with colour cycling, drag to pan, pinch to
 // zoom, a live Julia constant you can drag on a phone, sharp 4K snapshots,
 // video recording and sharing (vendored canvas-capture-share), and an
-// auto-zoom "dive" for recordings. Mobile first: every key has a button.
+// auto-zoom "dive" for recordings, and a "3D terrain" mode loaded on demand.
+// Mobile first: every key has a button.
 
 import { createCaptureShare } from "./vendor/canvas-capture-share/index";
+import { loadScript } from "./vendor/scene-kit/load";
+import type { Terrain, TerrainParams } from "./mode3d";
 
 type FractalId = 0 | 1 | 2; // Mandelbrot, Julia, Burning Ship
 
@@ -27,6 +30,7 @@ interface State {
   smooth: boolean;
   followMouse: boolean; // Julia constant tracks the pointer
   dive: boolean;        // keep zooming into the centre (for recordings)
+  terrain: boolean;     // show the 3D terrain mode
 }
 
 const NAMES = ["Mandelbrot", "Julia", "Burning Ship"] as const;
@@ -123,6 +127,7 @@ function readHash(s: State): void {
   s.maxIter = Math.round(num("i", s.maxIter));
   const p = PALETTES.findIndex((x) => slugOf(x.name) === q.get("p"));
   if (p >= 0) s.palette = p;
+  s.terrain = q.get("m") === "3d";
 }
 
 const slugOf = (n: string) => n.toLowerCase().replace(/ /g, "-");
@@ -135,6 +140,7 @@ function writeHash(s: State): void {
   });
   if (s.palette) q.set("p", slugOf(PALETTES[s.palette].name));
   if (s.fractal === 1) { q.set("a", s.julia[0].toFixed(4)); q.set("b", s.julia[1].toFixed(4)); }
+  if (s.terrain) q.set("m", "3d");
   try { history.replaceState(null, "", "#" + q.toString()); } catch { /* sandboxed frame */ }
 }
 
@@ -155,7 +161,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
     cosine: u("uCosine"), A: u("uA"), B: u("uB"), C: u("uCc"), D: u("uD"), offset: u("uOffset"), density: u("uDensity") };
 
   const s: State = { fractal: 0, view: { ...HOME }, julia: [-0.8, 0.156], palette: 0, cycle: false, offset: 0,
-    density: 3, maxIter: 200, smooth: true, followMouse: false, dive: false };
+    density: 3, maxIter: 200, smooth: true, followMouse: false, dive: false, terrain: false };
   readHash(s);
 
   // "r" puts everything back as it was on load: view, colours, iterations,
@@ -257,6 +263,7 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
       case "p": case "P": snap(); break;
       case "v": case "V": rec(); break;
       case "d": case "D": toggleDive(); break;
+      case "t": case "T": void setTerrain(!terrain); break;
       default: return;
     }
     e.preventDefault();
@@ -270,25 +277,88 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
 
   const slug = () => NAMES[s.fractal].toLowerCase().replace(" ", "-");
   const recBtn = hud.querySelector<HTMLButtonElement>("[data-rec]")!;
+  const shareInfo = () => {
+    writeHash(s);
+    return { title: "Fractal explorer", text: `${NAMES[s.fractal]} at ${zoomText()} zoom`, url: location.href };
+  };
+
   const capture = createCaptureShare({
     canvas,
     render: () => { dirty = true; draw(); },
     name: () => `fractal-${slug()}`,
-    share: () => {
-      writeHash(s);
-      return { title: "Fractal explorer", text: `${NAMES[s.fractal]} at ${zoomText()} zoom`, url: location.href };
-    },
+    share: shareInfo,
     onRecordingChange: (on) => {
       recBtn.setAttribute("aria-pressed", String(on));
       recBtn.textContent = on ? "Stop" : "Record";
       dirty = true;
     },
   });
-  const snap = () => { void capture.snapshot(); };
-  const rec = () => { capture.toggleRecording(); };
+  // 3D terrain: dist/mode3d.js is loaded the first time, so the 2D page stays small.
+  const view3d = document.querySelector<HTMLElement>("#view3d")!;
+  const btn3d = hud.querySelector<HTMLButtonElement>("[data-3d]")!;
+  let terrain: Terrain | null = null;
+  let capture3d: ReturnType<typeof createCaptureShare> | null = null;
+  let loading = false;
+  const terrainParams = (): TerrainParams => ({
+    fractal: s.fractal, cx: s.view.cx, cy: s.view.cy, scale: s.view.scale, julia: s.julia,
+    maxIter: s.maxIter, pal: PALETTES[s.palette], offset: s.offset, density: s.density,
+  });
+  const setTerrain = async (on: boolean) => {
+    if (on === !!terrain || loading) return;
+
+    if (!on && terrain) {
+      if (capture3d?.recording) capture3d.toggleRecording();
+      capture3d?.close();
+      terrain.dispose();
+      terrain = null;
+      capture3d = null;
+      view3d.hidden = true;
+      s.terrain = false;
+      dirty = true;
+      return;
+    }
+
+    loading = true;
+    btn3d.setAttribute("aria-busy", "true");
+
+    try {
+      await loadScript("mode3d.js");
+      view3d.hidden = false;
+      const t = window.fractol3d!.mount(view3d, terrainParams());
+      terrain = t;
+      capture3d = createCaptureShare({
+        canvas: t.canvas,
+        render: () => t.render(),
+        name: () => `fractal-${slug()}-3d`,
+        share: shareInfo,
+        onRecordingChange: (rec) => {
+          recBtn.setAttribute("aria-pressed", String(rec));
+          recBtn.textContent = rec ? "Stop" : "Record";
+          t.spin(rec);
+          dirty = true;
+        },
+      });
+      s.terrain = true;
+    } catch (e) {
+      view3d.hidden = true;
+      s.terrain = false;
+      info.title = String(e);
+      btn3d.disabled = true;
+      btn3d.title = "3D needs WebGL 2";
+    } finally {
+      loading = false;
+      btn3d.removeAttribute("aria-busy");
+      dirty = true;
+    }
+  };
+  btn3d.addEventListener("click", () => { void setTerrain(!terrain); });
+
+  const active = () => capture3d ?? capture;
+  const snap = () => { void active().snapshot(); };
+  const rec = () => { active().toggleRecording(); };
   hud.querySelector("[data-snap]")!.addEventListener("click", snap);
   recBtn.addEventListener("click", rec);
-  hud.querySelector("[data-share]")!.addEventListener("click", () => { void capture.shareLink(); });
+  hud.querySelector("[data-share]")!.addEventListener("click", () => { void active().shareLink(); });
 
   // On-screen controls for every key, so a phone can do everything a keyboard can.
   const paletteBtn = hud.querySelector<HTMLButtonElement>("[data-palette]")!;
@@ -334,6 +404,8 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
     gl.uniform1f(U.density, s.density);
     gl.uniform1i(U.smooth, s.smooth ? 1 : 0);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    terrain?.update(terrainParams());
+    btn3d.setAttribute("aria-pressed", String(!!terrain));
     hud.querySelectorAll<HTMLButtonElement>("[data-f]").forEach((b) => b.setAttribute("aria-pressed", String(+b.dataset.f! === s.fractal)));
     hud.querySelector("[data-dive]")!.setAttribute("aria-pressed", String(s.dive));
     hud.querySelector("[data-key=a]")!.setAttribute("aria-pressed", String(s.cycle));
@@ -343,7 +415,8 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
     info.textContent = `${NAMES[s.fractal]} · zoom ${zoomText()} · ${s.maxIter} iter`
       + (s.fractal === 1 ? ` · c = ${s.julia[0].toFixed(3)} ${s.julia[1] < 0 ? "−" : "+"} ${Math.abs(s.julia[1]).toFixed(3)}i` : "")
       + (s.view.scale < 2e-5 ? " · float precision limit" : "")
-      + (capture.recording ? " · ● recording" : "");
+      + (terrain ? " · 3D" : "")
+      + (active().recording ? " · ● recording" : "");
     hashPending = true;
     dirty = false;
   };
@@ -371,4 +444,6 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
   };
   resize();
   requestAnimationFrame(frame);
+
+  if (s.terrain) void setTerrain(true);
 }
