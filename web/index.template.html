@@ -54,17 +54,14 @@
   ul { padding-left: 18px; margin: 8px 0 2px; }
   @media (max-width: 640px) { details { display: none; } .info { font-size: 12px; } }
   @media (pointer: coarse) { input, select, textarea { font-size: max(16px, 1em); } } /* iOS zooms on fields under 16px */
-  #view3d { position: fixed; inset: 0; background: #05060a; }
-  #view3d[hidden] { display: none; }
 </style>
 </head>
 <body>
 <canvas aria-label="Fractal viewer" tabindex="0"></canvas>
-<div id="view3d" aria-label="Fractal as 3D terrain" hidden></div>
 <div id="hud">
   <div class="top">
     <div class="bar" role="group" aria-label="Fractal">
-      <button data-f="0">Mandelbrot</button><button data-f="1">Julia</button><button data-f="2">Burning Ship</button><button data-3d title="3D terrain (t)">3D</button>
+      <button data-f="0">Mandelbrot</button><button data-f="1">Julia</button><button data-f="2">Burning Ship</button>
     </div>
     <span class="info" data-info></span>
     <details>
@@ -76,7 +73,6 @@
         <li><kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> pick fractal, <kbd>r</kbd> reset everything</li>
         <li><kbd>j</kbd> Julia follows the pointer (on a phone: drag with one finger)</li>
         <li><kbd>[</kbd><kbd>]</kbd> iterations, <kbd>s</kbd> smooth / banded colour</li>
-        <li><kbd>t</kbd> 3D terrain of the current view (drag to orbit)</li>
         <li><kbd>p</kbd> 4K image, <kbd>v</kbd> record video, <kbd>d</kbd> dive (auto zoom)</li>
       </ul>
       The address bar keeps the view, so a link reopens the same spot.
