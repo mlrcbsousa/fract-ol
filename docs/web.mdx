@@ -31,20 +31,11 @@ Built for phones first: every key below also has a button in the bottom toolbar,
 | `v` | Record | Start or stop a video (MP4 where the browser can, else WebM) |
 | | Share | Share the view: the phone's share sheet, or WhatsApp, X, Bluesky, LinkedIn, Facebook, Reddit links |
 | `d` | Dive | Zoom continuously toward a detailed spot |
-| `t` | 3D | The current view as 3D terrain (see below) |
 | `r`, `Esc` | Reset | Reset everything |
 
 After a snapshot or a recording, a sheet shows the file with **Share…** (sends the file itself where the device supports it), **Save**, **Copy link** and the social links. The address bar keeps the view and palette, so a shared link reopens the same spot, and its link preview shows the demo card.
 
 Capture, recording and sharing come from the `canvas-capture-share` library, vendored in `web/src/vendor/`.
-
-## 3D terrain
-
-![The Mandelbrot set as 3D terrain, Neon palette](assets/terrain-3d.png)
-
-**3D** turns the current view into a landscape: escape time is the height, the set itself is a dark lake, and the colour is the current palette. Drag or one finger orbits, pinch or scroll zooms. Palette, fractal, zoom and iteration controls keep working, Snapshot and Record capture the 3D view (recording orbits slowly), and `m=3d` in a shared link reopens it.
-
-It is an extra mode: the 2D view stays the default and does not load it. The 3D code is a separate file (`mode3d.js`, three.js plus the vendored `scene-kit`), fetched the first time **3D** is pressed. Each vertex computes its own escape time on the GPU; mesh detail and the pixel ratio follow the device.
 
 ## Limits
 
