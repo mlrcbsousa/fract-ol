@@ -1,4 +1,4 @@
-// fract-ol in the browser: a TypeScript + WebGL2 port of mlrcbsousa/fract-ol.
+// Fractals in the browser: a TypeScript + WebGL2 port of mlrcbsousa/fractals.
 // Same three fractals, same palette formula and the same keys as the C
 // version, plus: a palette picker with colour cycling, drag to pan, pinch to
 // zoom, a live Julia constant you can drag on a phone, sharp 4K snapshots,

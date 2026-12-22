@@ -13,7 +13,7 @@ jobs:
   build:
     name: Build and test
     runs-on: ubuntu-latest
-    # MiniLibX, X11 headers, Xvfb, mlx-shot and norminette come prebuilt.
+    # MiniLibX, X11 headers, Xvfb and mlx-shot come prebuilt.
     # Source: github.com/mlrcbsousa/42-pipeline/tree/main/docker/minilibx
     container: ghcr.io/mlrcbsousa/minilibx:latest
     env:
@@ -33,14 +33,8 @@ jobs:
             exit 1
           fi
 
-      - name: Norminette (fract-ol sources)
-        run: norminette fractol.c srcs includes linux mac
-
       - name: libft matches libft.lock
         run: sh libft/sync.sh --check
-
-      - name: Norminette (libft)
-        run: norminette libft/src libft/include
 
       - name: Tests (arguments + headless render)
         run: make test MLX_DIR=$MLX_DIR

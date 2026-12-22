@@ -1,15 +1,3 @@
-# **************************************************************************** #
-#                                                                              #
-#                                                         :::      ::::::::    #
-#    Makefile                                           :+:      :+:    :+:    #
-#                                                     +:+ +:+         +:+      #
-#    By: msousa <msousa@student.42.fr>              +#+  +:+       +#+         #
-#                                                 +#+#+#+#+#+   +#+            #
-#    Created: 2021/10/29 15:00:20 by msousa            #+#    #+#              #
-#    Updated: 2021/11/19 10:48:00 by msousa           ###   ########.fr        #
-#                                                                              #
-# **************************************************************************** #
-
 CFLAGS	= -O3 -Wall -Wextra -Werror
 LINKS		= -lmlx -lm -Llibft -lft
 CC			= gcc
@@ -80,15 +68,12 @@ help:
 					@echo "make web             build the browser version into web/dist/"
 					@echo "make e2e             Playwright tests on docs + demo in site/"
 					@echo "make docs            build docs site + browser demo into site/"
-					@echo "make docs-serve      preview the docs at http://localhost:3000/fract-ol/"
-					@echo "make style | valgrind | clean | fclean | re"
+					@echo "make docs-serve      preview the docs at http://localhost:3000/fractals/"
+					@echo "make valgrind | clean | fclean | re"
 					@echo "make libft-sync V=x  vendor libft release x (never edit libft/ by hand)"
 
 run:			${NAME}
 					./${NAME} ${FRACTAL} ${ARGS}
-
-style:
-					-norminette fractol.c srcs includes linux mac libft/src libft/include
 
 test:			${NAME}
 					./scripts/test.sh ./${NAME}
@@ -133,5 +118,5 @@ fclean:		clean
 
 re: 			fclean all
 
-.PHONY : 	all clean fclean re help run style test valgrind screenshots \
+.PHONY : 	all clean fclean re help run test valgrind screenshots \
 					docker docker-shots web docs docs-serve e2e libft-sync

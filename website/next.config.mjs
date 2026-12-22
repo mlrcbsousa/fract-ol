@@ -1,7 +1,7 @@
 import { createMDX } from "fumadocs-mdx/next";
 
 const withMDX = createMDX();
-const basePath = process.env.DOCS_BASE_PATH ?? "/fract-ol";
+const basePath = process.env.DOCS_BASE_PATH ?? "/fractals";
 
 /** @type {import('next').NextConfig} */
 const config = {
