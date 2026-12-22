@@ -64,6 +64,12 @@ test.describe("browser demo", () => {
     expect(await colours(page)).toBeGreaterThan(20);
   });
 
+  test("a link opened in the same tab shows its view", async ({ page }) => {
+    await page.goto("demo/#f=burning-ship&x=-1.75&y=-0.03&s=0.1&i=300");
+    await expect(page.getByRole("button", { name: "Burning Ship" })).toHaveAttribute("aria-pressed", "true");
+    expect(Number((await settled(page)).get("s"))).toBeCloseTo(0.1, 3);
+  });
+
   test("snapshot is a sharp 4K PNG with save and share links @mobile", async ({ page }) => {
     await page.getByRole("button", { name: "Snapshot" }).click();
     const sheet = page.getByTestId("capture-sheet");

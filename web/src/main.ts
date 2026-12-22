@@ -317,6 +317,14 @@ export function start(canvas: HTMLCanvasElement, hud: HTMLElement): void {
   let lastHash = 0;
   let hashPending = false; // a change not yet in the address bar (writes are throttled)
   let now = 0;
+  // A link opened in a tab that already shows the demo only changes the hash.
+  // Load that view, or the next throttled write would put the old one back.
+  // replaceState in writeHash does not fire this event.
+  window.addEventListener("hashchange", () => {
+    readHash(s);
+    target = { ...s.view };
+    dirty = true;
+  });
   const draw = () => {
     if (!dirty) return;
     gl.viewport(0, 0, canvas.width, canvas.height);
