@@ -50,7 +50,7 @@ modules.order
 Module.symvers
 Mkfile.old
 dkms.conf
-fractol
+fractals
 mlx/.DS_Store
 .DS_Store
 

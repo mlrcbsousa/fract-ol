@@ -1,4 +1,4 @@
-#include "fractol.h"
+#include "fractals.h"
 
 static t_bool	set_fractal(char *argv, t_app *self)
 {

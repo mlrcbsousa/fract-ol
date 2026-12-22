@@ -7,7 +7,7 @@ The explorer is about 300 lines of C in five files. Everything runs on one threa
 
 ```mermaid
 flowchart LR
-    A[main<br/>fractol.c] -->|parse args, pick formula| B[t_app state]
+    A[main<br/>fractals.c] -->|parse args, pick formula| B[t_app state]
     A --> C[mlx_init / window / image]
     C --> D[set_hooks]
     D --> E[mlx_loop]
@@ -21,11 +21,11 @@ flowchart LR
 
 ## State
 
-All state lives in one `t_app` struct (`includes/fractol.h`), which every hook receives:
+All state lives in one `t_app` struct (`includes/fractals.h`), which every hook receives:
 
 - `axis_x`, `axis_y` (`t_range`): the part of the complex plane on screen. It starts at `[-2, 2]` on both axes.
 - `window_x`, `window_y`: the screen in pixels, `[0, 1000]`.
-- `fractal`: a name and a function pointer, `int (*)(int i, int j, t_app *)`, picked from a table in `fractol.c`.
+- `fractal`: a name and a function pointer, `int (*)(int i, int j, t_app *)`, picked from a table in `fractals.c`.
 - `c`: the Julia constant, `shift`: the palette rotation, and the MiniLibX handles.
 
 Using a function pointer keeps `draw` the same for all three fractals. Adding a fractal means writing one formula and adding one table entry.

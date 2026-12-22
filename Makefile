@@ -5,10 +5,10 @@ RM			= rm -f
 INC			= -Iincludes -Ilibft/include
 UNAME 	:= ${shell uname}
 OBJ			= ${SRC:.c=.o}
-SRC			= fractol.c srcs/range.c srcs/draw.c srcs/hooks.c srcs/formulas.c \
+SRC			= fractals.c srcs/range.c srcs/draw.c srcs/hooks.c srcs/formulas.c \
 					srcs/errors.c
 
-NAME		= fractol
+NAME		= fractals
 
 # Defaults for `make run`, e.g. make run FRACTAL=Julia ARGS="-0.8 0.156"
 FRACTAL	?= Mandelbrot
