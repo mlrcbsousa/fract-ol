@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
-# Smoke tests for fractol: bad arguments must print usage and fail, and each
+# Smoke tests for fractals: bad arguments must print usage and fail, and each
 # fractal must open and draw on a virtual display without crashing.
-# Usage: scripts/test.sh ./fractol    (render tests need Xvfb; skipped if absent)
+# Usage: scripts/test.sh ./fractals    (render tests need Xvfb; skipped if absent)
 set -uo pipefail
-BIN="${1:-./fractol}"
+BIN="${1:-./fractals}"
 pass=0
 fail=0
 ok()  { printf '  \033[32mPASS\033[0m %s\n' "$1"; pass=$((pass + 1)); }

@@ -1,5 +1,5 @@
-#ifndef FRACTOL_H
-# define FRACTOL_H
+#ifndef FRACTALS_H
+# define FRACTALS_H
 
 # include <mlx.h>
 # include <math.h>

@@ -45,9 +45,9 @@ make docker     # build + tests inside ghcr.io/mlrcbsousa/minilibx
 ### Usage
 
 ```bash
-./fractol Mandelbrot
-./fractol Julia -0.8 0.156
-./fractol "Burning Ship"
+./fractals Mandelbrot
+./fractals Julia -0.8 0.156
+./fractals "Burning Ship"
 make run FRACTAL=Julia ARGS="0.285 0.01"
 ```
 
@@ -64,7 +64,7 @@ Any other input prints the usage and exits with status 1. Julia needs both parts
 
 | Target | What it does |
 | --- | --- |
-| `make` | Build `./fractol` (and libft, and MiniLibX on Linux) |
+| `make` | Build `./fractals` (and libft, and MiniLibX on Linux) |
 | `make run` | Build and open `FRACTAL` (default Mandelbrot), with `ARGS` for Julia |
 | `make test` | Argument checks plus a headless render of each fractal (needs Xvfb) |
 | `make docker` / `make docker-shots` | Build and test, or render the screenshots, inside the MiniLibX image |
@@ -76,12 +76,12 @@ Any other input prints the usage and exits with status 1. Julia needs both parts
 ## Project structure
 
 ```
-fractol.c           entry point: argument parsing, window and image setup
+fractals.c           entry point: argument parsing, window and image setup
 srcs/formulas.c     Mandelbrot, Julia and Burning Ship escape-time loops
 srcs/draw.c         per-pixel colouring into the MiniLibX image
 srcs/hooks.c        keyboard, mouse-wheel zoom and window close
 srcs/range.c        mapping between screen pixels and the complex plane
-includes/           fractol.h, ft_mlx.h, ft_point.h, ft_range.h
+includes/           fractals.h, ft_mlx.h, ft_point.h, ft_range.h
 linux/ mac/         key codes per platform
 libft/              shared C library ([c-stdlib](https://github.com/mlrcbsousa/c-stdlib)), pinned in libft.lock
 web/                browser version (TypeScript + WebGL2)

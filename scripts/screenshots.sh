@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Render the images used by the README and docs, headless, with mlx-shot.
 # mlx-shot ships in ghcr.io/mlrcbsousa/minilibx; elsewhere run `make docker-shots`.
-# Usage: scripts/screenshots.sh ./fractol docs/assets
+# Usage: scripts/screenshots.sh ./fractals docs/assets
 set -euo pipefail
 BIN="$1"
 OUT="${2:-docs/assets}"

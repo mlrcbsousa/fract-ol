@@ -1,9 +1,9 @@
-#include "fractol.h"
+#include "fractals.h"
 
 void	usage(void)
 {
 	ft_putendl_fd(NULL, 1);
-	ft_putendl_fd("Usage: ./fractol <name> <a> <b>", 1);
+	ft_putendl_fd("Usage: ./fractals <name> <a> <b>", 1);
 	ft_putendl_fd(NULL, 1);
 	ft_putendl_fd("   - name   Name of fractal to display", 1);
 	ft_putendl_fd("            options: Mandelbrot", 1);

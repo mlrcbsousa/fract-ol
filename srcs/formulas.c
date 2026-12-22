@@ -1,4 +1,4 @@
-#include "fractol.h"
+#include "fractals.h"
 
 int	julia(int i, int j, t_app *self)
 {

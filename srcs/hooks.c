@@ -1,4 +1,4 @@
-#include "fractol.h"
+#include "fractals.h"
 
 static int	close_app(t_app *self)
 {
