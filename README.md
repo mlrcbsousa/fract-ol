@@ -1,10 +1,10 @@
-# fract-ol
+# Fractals
 
 An interactive fractal explorer in C and MiniLibX: Mandelbrot, Julia and Burning Ship sets, with mouse-wheel zoom, panning and colour shifts.
 
 > Personal learning project. It teaches the basics of computer graphics: pixel buffers, complex-number maths, event hooks and mapping screen space to the complex plane.
 
-**[Try it in the browser](https://mlrcbsousa.github.io/fract-ol/demo/)** · **[Documentation](https://mlrcbsousa.github.io/fract-ol/)**
+**[Try it in the browser](https://mlrcbsousa.github.io/fractals/demo/)** · **[Documentation](https://mlrcbsousa.github.io/fractals/)**
 
 ![Zooming into the Mandelbrot set](docs/assets/zoom.gif)
 
@@ -31,8 +31,8 @@ An interactive fractal explorer in C and MiniLibX: Mandelbrot, Julia and Burning
 ### Build
 
 ```bash
-git clone https://github.com/mlrcbsousa/fract-ol.git
-cd fract-ol
+git clone https://github.com/mlrcbsousa/fractals.git
+cd fractals
 make            # on Linux this also fetches MiniLibX (pinned) into mlx/
 ```
 
@@ -70,7 +70,7 @@ Any other input prints the usage and exits with status 1. Julia needs both parts
 | `make docker` / `make docker-shots` | Build and test, or render the screenshots, inside the MiniLibX image |
 | `make screenshots` | Re-render `docs/assets/` with `mlx-shot` |
 | `make web` / `make docs` | Build the browser version, or the docs site with the demo at `/demo/` |
-| `make style` / `make valgrind` | Norminette, or a memcheck run |
+| `make valgrind` | A memcheck run |
 | `make clean` / `fclean` / `re` | The usual |
 
 ## Project structure
@@ -83,14 +83,14 @@ srcs/hooks.c        keyboard, mouse-wheel zoom and window close
 srcs/range.c        mapping between screen pixels and the complex plane
 includes/           fractol.h, ft_mlx.h, ft_point.h, ft_range.h
 linux/ mac/         key codes per platform
-libft/              shared C library (mlrcbsousa/libft), pinned in libft.lock
+libft/              shared C library ([c-stdlib](https://github.com/mlrcbsousa/c-stdlib)), pinned in libft.lock
 web/                browser version (TypeScript + WebGL2)
 docs/               documentation pages (.mdx) and images
 website/            docs site (Fumadocs, manuel.software design system)
 scripts/            test and screenshot scripts
 ```
 
-`libft/` is a vendored copy of [libft](https://github.com/mlrcbsousa/libft) 2.0.1, pinned in `libft.lock` and checked in CI. Update it with `make libft-sync V=x.y.z`, never by hand. The top-level Makefile builds it, so build from the repo root.
+`libft/` is a vendored copy of [c-stdlib](https://github.com/mlrcbsousa/c-stdlib) 2.0.1, pinned in `libft.lock` and checked in CI. Update it with `make libft-sync V=x.y.z`, never by hand. The top-level Makefile builds it, so build from the repo root.
 
 ## Technical details
 
@@ -98,7 +98,11 @@ Each pixel is mapped to a point in the complex plane and iterated with `z = z² 
 
 ## Resources
 
-- [Documentation](https://mlrcbsousa.github.io/fract-ol/)
-- [Browser demo](https://mlrcbsousa.github.io/fract-ol/demo/)
+- [Documentation](https://mlrcbsousa.github.io/fractals/)
+- [Browser demo](https://mlrcbsousa.github.io/fractals/demo/)
 - [Zooming at the mouse coordinates with affine transformations](https://medium.com/@benjamin.botto/zooming-at-the-mouse-coordinates-with-affine-transformations-86e7312fd50b)
 - [MiniLibX for Linux](https://github.com/42Paris/minilibx-linux)
+
+## AI usage
+
+An AI assistant helped with the docs, the tests, the browser version and the explanations in this repo.

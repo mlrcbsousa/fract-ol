@@ -27,23 +27,21 @@ The Makefile adds `-std=gnu17 -Wno-incompatible-pointer-types` on Linux. The cod
 
 ## CI
 
-- **CI** (`.github/workflows/ci.yml`) runs in the MiniLibX image. It builds, checks there is no relink, runs norminette and the tests, and uploads freshly rendered screenshots.
+- **CI** (`.github/workflows/ci.yml`) runs in the MiniLibX image. It builds, checks there is no relink, runs the tests, and uploads freshly rendered screenshots.
 - **Pages** (`.github/workflows/pages.yml`) builds this site (Fumadocs, in `website/`) and the browser demo with Node (`make docs`), then runs the Playwright tests against the built site on every PR. On `main` it deploys both to GitHub Pages, with the demo at `/demo/`, and runs the tests again against the live site. That run also checks that `demo/version.json` is the commit that was just deployed.
 
 ## End-to-end tests
 
 ```bash
 make e2e   # builds site/, serves it on :8000, runs web/e2e/*.spec.ts
-cd web && SITE_URL=https://mlrcbsousa.github.io/fract-ol/ npx playwright test   # live site
+cd web && SITE_URL=https://mlrcbsousa.github.io/fractals/ npx playwright test   # live site
 ```
 
 The tests check that every docs page and image loads and that the demo link resolves. In the demo, they check that it draws, that keys switch fractals, zoom and reset, that a shared link restores the view, that a snapshot is a 3840 px PNG with save and share links, that a recording produces a video, that the palette and every on-screen control work on a phone (Pixel 7 profile), that sharing falls back to links, and that the build version matches.
 
-## Norminette
+## Vendored library
 
-`make style` runs norminette on the C sources, headers and libft; all of it passes.
-
-`libft/` is a vendored copy of [libft](https://github.com/mlrcbsousa/libft) 2, pinned in `libft.lock`. CI fails if anyone edits it by hand; update it with `make libft-sync V=x.y.z`.
+`libft/` is a vendored copy of [c-stdlib](https://github.com/mlrcbsousa/c-stdlib) 2, pinned in `libft.lock`. CI fails if anyone edits it by hand; update it with `make libft-sync V=x.y.z`.
 
 ## Installing MiniLibX by hand
 
@@ -88,7 +86,7 @@ manuel.software design system. The pages are the `.mdx` files in `docs/` (order 
 Repo-specific settings live in `website/site.config.ts`.
 
 ```bash
-make docs-serve   # http://localhost:3000/fract-ol/, reloads on save
+make docs-serve   # http://localhost:3000/fractals/, reloads on save
 make docs         # static export into site/ (docs at /, demo at /demo/)
 ```
 

@@ -4,13 +4,13 @@ description: An interactive fractal explorer written in C with MiniLibX, with a 
 ---
 
 <Hero
-  label="fract-ol"
+  label="fractals"
   title={<>Fractals,<br />zoomed at<br />the cursor.</>}
   lead="An interactive fractal explorer written in C with MiniLibX. It draws the Mandelbrot, Julia and Burning Ship sets: zoom with the mouse wheel, pan with the arrow keys and cycle colours with C."
   image="assets/zoom.gif"
   imageAlt="Zooming into the Mandelbrot set"
   demo="demo/"
-  github="https://github.com/mlrcbsousa/fract-ol"
+  github="https://github.com/mlrcbsousa/fractals"
 />
 
 <Spec items={[["language", "C"], ["graphics", "MiniLibX (X11)"], ["sets", "Mandelbrot, Julia, Burning Ship"], ["browser port", "TypeScript + WebGL2"]]} />
@@ -29,7 +29,7 @@ description: An interactive fractal explorer written in C with MiniLibX, with a 
 <Tab value="Linux">
 
 ```bash
-git clone https://github.com/mlrcbsousa/fract-ol.git && cd fract-ol
+git clone https://github.com/mlrcbsousa/fractals.git && cd fractals
 make                      # fetches MiniLibX on Linux, builds libft and fractol
 ./fractol Mandelbrot
 ```
@@ -38,7 +38,7 @@ make                      # fetches MiniLibX on Linux, builds libft and fractol
 <Tab value="Docker">
 
 ```bash
-git clone https://github.com/mlrcbsousa/fract-ol.git && cd fract-ol
+git clone https://github.com/mlrcbsousa/fractals.git && cd fractals
 make docker               # build and test in ghcr.io/mlrcbsousa/minilibx
 make docker-shots         # render the screenshots and zoom GIF headless
 ```

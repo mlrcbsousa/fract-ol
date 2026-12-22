@@ -1,6 +1,6 @@
-# fract-ol web
+# Fractals web
 
-The fract-ol renderer ported to TypeScript + WebGL2, so it runs in any browser.
+The fractal renderer ported to TypeScript + WebGL2, so it runs in any browser.
 One fragment shader does the work of `srcs/formulas.c` and `srcs/draw.c`: same
 three fractals, same colour formula, same controls, plus smooth zoom, pinch,
 a live Julia constant, PNG snapshots and video recording.
@@ -12,7 +12,7 @@ npm run build      # type-checks, bundles, writes dist/index.html (one file)
 open dist/index.html
 ```
 
-Pushing to `main` deploys it to https://mlrcbsousa.github.io/fract-ol/demo/ alongside the docs (`.github/workflows/pages.yml`).
+Pushing to `main` deploys it to https://mlrcbsousa.github.io/fractals/demo/ alongside the docs (`.github/workflows/pages.yml`).
 
 | Key | Action |
 | --- | --- |

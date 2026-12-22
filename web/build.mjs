@@ -6,7 +6,7 @@ const git = (...a) => { try { return execFileSync("git", a, { encoding: "utf8" }
 const sha = process.env.GITHUB_SHA || git("rev-parse", "HEAD") || "unknown";
 const version = git("describe", "--tags", "--always", "--dirty") || sha.slice(0, 7);
 // Public URL for absolute link-preview URLs (og:image must be absolute).
-const siteUrl = (process.env.SITE_URL ?? "https://mlrcbsousa.github.io/fract-ol").replace(/\/$/, "");
+const siteUrl = (process.env.SITE_URL ?? "https://mlrcbsousa.github.io/fractals").replace(/\/$/, "");
 const js = readFileSync("dist/app.js", "utf8").replace(/<\/script/g, "<\\/script");
 const html = readFileSync("index.template.html", "utf8")
   .replace("/*BUNDLE*/", () => js)
